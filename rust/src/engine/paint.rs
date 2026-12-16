@@ -160,7 +160,7 @@ pub fn stroke_coverage(
     hardness: f32,
 ) -> Result<Option<Coverage>> {
     if !(size.is_finite() && size > 0.0) {
-        bail!("brush size must be positive");
+        bail!("el tamaño del pincel debe ser positivo");
     }
     let pts: Vec<(f32, f32)> = points
         .iter()
@@ -173,7 +173,7 @@ pub fn stroke_coverage(
         })
         .collect();
     if pts.is_empty() {
-        bail!("a stroke needs at least one point");
+        bail!("un trazo necesita al menos un punto");
     }
     let hardness = if hardness.is_finite() {
         hardness.clamp(0.0, 1.0)

@@ -15,6 +15,8 @@ rayon = "1.12"
 # Text layers: pure Rust glyph rasterizer (Apache-2.0); font is bundled (assets/fonts, OFL-1.1).
 ab_glyph = "0.2.33"
 sha2 = "0.11"
+# Only to cap the log level (see api/simple.rs).
+log = "0.4"
 # HTTPS for the model download: rustls with the ring provider (no cmake/NASM, cross-compiles
 # cleanly with the Android NDK) and the bundled Mozilla root store (works the same on every OS).
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }

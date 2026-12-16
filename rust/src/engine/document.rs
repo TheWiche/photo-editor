@@ -178,7 +178,7 @@ impl State {
         self.layers
             .iter()
             .position(|l| l.id == id)
-            .ok_or_else(|| anyhow!("no layer with id {id}"))
+            .ok_or_else(|| anyhow!("no existe la capa {id}"))
     }
 
     fn layer(&self, id: u32) -> Result<&Layer> {
@@ -306,18 +306,17 @@ fn place(
     if let Some(cache) = cache {
         if (iw * ih) as u64 <= 4 * out_w as u64 * out_h as u64 {
             let (iw, ih) = (iw as u32, ih as u32);
-            let hit =
-                cache
-                    .lock()
-                    .map_err(|_| anyhow!("cache poisoned"))?
-                    .lookup(&layer.pixels, iw, ih);
+            let hit = cache
+                .lock()
+                .map_err(|_| anyhow!("error interno (caché bloqueada)"))?
+                .lookup(&layer.pixels, iw, ih);
             let scaled = match hit {
                 Some(s) => s,
                 None => {
                     let s = Arc::new(layer.pixels.resized(iw, ih)?);
                     cache
                         .lock()
-                        .map_err(|_| anyhow!("cache poisoned"))?
+                        .map_err(|_| anyhow!("error interno (caché bloqueada)"))?
                         .insert(&layer.pixels, s.clone());
                     s
                 }
@@ -632,7 +631,7 @@ impl Document {
     pub fn set_text(&mut self, id: u32, spec: TextSpec, commit: bool) -> Result<()> {
         let reference = self.reference_layer(id)?;
         if reference.kind != LayerKind::Text {
-            bail!("layer {id} is not a text layer");
+            bail!("la capa {id} no es de texto");
         }
         let spec = text::sanitize(&spec)?;
         let unchanged = self.state.layer(id)?.text.as_ref() == Some(&spec);
@@ -670,7 +669,7 @@ impl Document {
         self.edit(|s| {
             let i = s.index_of(id)?;
             if s.layers.len() == 1 {
-                bail!("cannot remove the only layer");
+                bail!("no se puede borrar la única capa");
             }
             s.layers.remove(i);
             if s.active == id {
@@ -713,7 +712,7 @@ impl Document {
 
     pub fn set_opacity(&mut self, id: u32, opacity: f32, commit: bool) -> Result<()> {
         if !opacity.is_finite() {
-            bail!("opacity must be a number");
+            bail!("la opacidad debe ser un número");
         }
         let opacity = opacity.clamp(0.0, 1.0);
         self.edit_continuous(commit, |s| {
@@ -749,7 +748,7 @@ impl Document {
     /// do not drift through rounding).
     pub fn set_layer_scale(&mut self, id: u32, scale: f32, commit: bool) -> Result<()> {
         if !scale.is_finite() {
-            bail!("scale must be a number");
+            bail!("la escala debe ser un número");
         }
         let scale = scale.clamp(MIN_SCALE, MAX_SCALE);
         let reference = self.reference_layer(id)?;
@@ -767,7 +766,7 @@ impl Document {
         self.edit(|s| {
             let l = s.layer_mut(id)?;
             if pixels.width != l.pixels.width || pixels.height != l.pixels.height {
-                bail!("replacement pixels must keep the layer size");
+                bail!("los píxeles nuevos deben tener el tamaño de la capa");
             }
             l.pixels = Arc::new(pixels);
             Ok(())
@@ -778,7 +777,7 @@ impl Document {
     pub fn active_image_pixels(&self) -> Result<(u32, Arc<Raster>)> {
         let l = self.state.active_layer()?;
         if l.kind != LayerKind::Image {
-            bail!("the active layer is a text layer");
+            bail!("la capa activa es de texto; rasterízala o elige otra capa");
         }
         Ok((l.id, l.pixels.clone()))
     }
@@ -870,7 +869,7 @@ impl Document {
         let x1 = x.saturating_add(width).min(cw);
         let y1 = y.saturating_add(height).min(ch);
         if x1 <= x0 || y1 <= y0 {
-            bail!("crop rectangle is outside the image");
+            bail!("el recorte queda fuera de la imagen");
         }
         if x0 == 0 && y0 == 0 && x1 == cw && y1 == ch {
             return Ok(());
@@ -952,7 +951,7 @@ impl Document {
 
     pub fn selection_mask(&self, max_side: u32) -> Result<Option<PreviewImage>> {
         if max_side == 0 {
-            bail!("max_side must be positive");
+            bail!("el tamaño máximo debe ser positivo");
         }
         let Some(sel) = &self.selection else {
             return Ok(None);
@@ -969,14 +968,14 @@ impl Document {
     fn require_selection(&self) -> Result<&Selection> {
         self.selection
             .as_ref()
-            .ok_or_else(|| anyhow!("nothing is selected"))
+            .ok_or_else(|| anyhow!("no hay nada seleccionado"))
     }
 
     pub fn delete_selection(&mut self) -> Result<()> {
         let sel = self.require_selection()?.clone();
         let layer = self.state.active_layer()?.clone();
         if layer.kind != LayerKind::Image {
-            bail!("the active layer is a text layer");
+            bail!("la capa activa es de texto; rasterízala o elige otra capa");
         }
         let cut = layer.masked_pixels(&sel, |a, m| {
             ((a as u32 * (255 - m as u32) + 127) / 255) as u8
@@ -993,7 +992,7 @@ impl Document {
         let copied = layer.masked_pixels(&sel, |a, m| ((a as u32 * m as u32 + 127) / 255) as u8);
         let (bx, by, bw, bh) = copied
             .opaque_bounds()
-            .ok_or_else(|| anyhow!("the selection does not contain pixels of this layer"))?;
+            .ok_or_else(|| anyhow!("la selección no contiene píxeles de esta capa"))?;
         let pixels = Arc::new(copied.crop(bx, by, bw, bh));
         let s = layer.scale as f64;
         let x = to_i32(layer.x as f64 + bx as f64 * s);
@@ -1019,7 +1018,7 @@ impl Document {
     ) -> Result<()> {
         let layer = self.state.active_layer()?.clone();
         if layer.kind != LayerKind::Image {
-            bail!("cannot paint on a text layer");
+            bail!("no se puede pintar sobre una capa de texto");
         }
         let painted = paint::stroke(
             &layer.pixels,
@@ -1040,7 +1039,7 @@ impl Document {
     fn active_image(&self) -> Result<Layer> {
         let layer = self.state.active_layer()?.clone();
         if layer.kind != LayerKind::Image {
-            bail!("the active layer is a text layer");
+            bail!("la capa activa es de texto; rasterízala o elige otra capa");
         }
         Ok(layer)
     }
@@ -1079,7 +1078,7 @@ impl Document {
     /// Source offset in layer pixels.
     fn layer_offset(layer: &Layer, dx: f32, dy: f32) -> Result<(f32, f32)> {
         if !(dx.is_finite() && dy.is_finite()) {
-            bail!("invalid source offset");
+            bail!("origen de clonado no válido");
         }
         Ok((dx / layer.scale, dy / layer.scale))
     }
@@ -1207,10 +1206,9 @@ impl Document {
         let (lw, lh) = (layer.pixels.width, layer.pixels.height);
         let at = layer.placement();
         let hole = if strokes.is_empty() {
-            let sel = self
-                .selection
-                .as_ref()
-                .ok_or_else(|| anyhow!("paint over the area to erase or select it first"))?;
+            let sel = self.selection.as_ref().ok_or_else(|| {
+                anyhow!("pinta sobre la zona que quieres borrar o selecciónala primero")
+            })?;
             Coverage::from_selection(sel, lw, lh, at)
         } else {
             let mut covs = Vec::with_capacity(strokes.len());
@@ -1221,8 +1219,7 @@ impl Document {
             }
             Coverage::union(covs).and_then(|c| c.finish(1.0, at, self.selection.as_ref()))
         };
-        let hole =
-            hole.ok_or_else(|| anyhow!("the area to erase does not cover the active layer"))?;
+        let hole = hole.ok_or_else(|| anyhow!("la zona a borrar no está sobre la capa activa"))?;
         let out = inpaint::erase(&layer.pixels, &hole, model_path)?;
         self.commit_pixels(layer.id, out)
     }
@@ -1290,7 +1287,7 @@ impl Document {
                 .collect();
             self.cache
                 .lock()
-                .map_err(|_| anyhow!("cache poisoned"))?
+                .map_err(|_| anyhow!("error interno (caché bloqueada)"))?
                 .prune(&live);
         }
         let passes = Self::passes(&placed);
@@ -1299,7 +1296,7 @@ impl Document {
 
     pub fn render_preview(&self, max_side: u32) -> Result<PreviewImage> {
         if max_side == 0 {
-            bail!("max_side must be positive");
+            bail!("el tamaño máximo debe ser positivo");
         }
         let (pw, ph) = self.preview_size(max_side);
         let rgba = self.render(pw, ph, true)?;
@@ -1341,7 +1338,7 @@ pub fn encode(img: &Raster, format: ExportFormat, quality: u8) -> Result<Vec<u8>
                 FilterType::Adaptive,
             )
             .write_image(&img.data, w, h, ExtendedColorType::Rgba8)
-            .context("PNG encoding failed")?;
+            .context("no se pudo codificar el PNG")?;
         }
         ExportFormat::Jpeg => {
             let mut rgb = vec![0u8; w as usize * h as usize * 3];
@@ -1356,13 +1353,13 @@ pub fn encode(img: &Raster, format: ExportFormat, quality: u8) -> Result<Vec<u8>
                 });
             JpegEncoder::new_with_quality(Cursor::new(&mut out), quality.clamp(1, 100))
                 .write_image(&rgb, w, h, ExtendedColorType::Rgb8)
-                .context("JPEG encoding failed")?;
+                .context("no se pudo codificar el JPEG")?;
         }
         ExportFormat::Webp => {
             // The image crate only has a lossless WebP encoder; `quality` applies to JPEG only.
             WebPEncoder::new_lossless(Cursor::new(&mut out))
                 .write_image(&img.data, w, h, ExtendedColorType::Rgba8)
-                .context("WebP encoding failed")?;
+                .context("no se pudo codificar el WebP")?;
         }
     }
     Ok(out)

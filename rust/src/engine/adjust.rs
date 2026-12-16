@@ -45,7 +45,7 @@ pub fn neutral() -> Adjustments {
 /// Rejects structurally invalid input (the HSL list must be empty or have 8 entries).
 pub fn validate(adj: &Adjustments) -> Result<()> {
     if !adj.hsl.is_empty() && adj.hsl.len() != HSL_BANDS {
-        bail!("hsl must be empty or have exactly {HSL_BANDS} entries");
+        bail!("los ajustes HSL deben estar vacíos o tener exactamente {HSL_BANDS} valores");
     }
     Ok(())
 }

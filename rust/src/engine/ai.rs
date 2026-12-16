@@ -16,6 +16,9 @@ use ort::environment::Environment;
 use ort::session::builder::{GraphOptimizationLevel, SessionBuilder};
 use ort::session::Session;
 
+/// Phones: lean memory settings (see `cpu_provider`).
+const LOW_MEMORY: bool = cfg!(target_os = "android");
+
 #[cfg(target_os = "android")]
 const MAX_SESSIONS: usize = 1;
 #[cfg(not(target_os = "android"))]
@@ -62,7 +65,7 @@ pub fn with_session<T>(
     f: impl Fn(&mut Session) -> Result<T>,
 ) -> Result<T> {
     if !model_path.is_file() {
-        bail!("model not found at {}", model_path.display());
+        bail!("no se encuentra el modelo; descárgalo de nuevo");
     }
     let mut sessions = lock();
     let pos = match sessions.iter().position(|l| l.path == model_path) {
@@ -77,12 +80,11 @@ pub fn with_session<T>(
     };
     let mut loaded = sessions.remove(pos);
     let result = match f(&mut loaded.session) {
-        Err(e) if loaded.provider != "CPU" => {
+        Err(_) if loaded.provider != "CPU" => {
             // GPU/accelerator failure at run time (driver, unsupported op...): retry on CPU
             // and keep the CPU session for the next calls.
             drop(loaded);
-            loaded = load(model_path, false)
-                .with_context(|| format!("accelerated inference failed: {e}"))?;
+            loaded = load(model_path, false)?;
             f(&mut loaded.session)
         }
         other => other,
@@ -92,7 +94,7 @@ pub fn with_session<T>(
 }
 
 pub fn ort_err<E: std::fmt::Display>(e: E) -> anyhow::Error {
-    anyhow!("ONNX Runtime: {e}")
+    anyhow!("error de ONNX Runtime: {e}")
 }
 
 fn dylib_path() -> Result<PathBuf> {
@@ -102,14 +104,14 @@ fn dylib_path() -> Result<PathBuf> {
     #[cfg(windows)]
     {
         // Never fall back to a bare name: Windows ships an old onnxruntime.dll in System32.
-        let exe = std::env::current_exe().context("cannot locate the executable")?;
+        let exe = std::env::current_exe().context("no se encuentra el ejecutable")?;
         let path = exe
             .parent()
             .map(|d| d.join("onnxruntime.dll"))
-            .ok_or_else(|| anyhow!("no exe dir"))?;
+            .ok_or_else(|| anyhow!("no se encuentra la carpeta del ejecutable"))?;
         if !path.is_file() {
             bail!(
-                "onnxruntime.dll is missing next to the executable ({})",
+                "falta onnxruntime.dll junto al programa ({}); reinstala la aplicación",
                 path.display()
             );
         }
@@ -133,10 +135,10 @@ fn environment() -> Result<&'static Environment> {
         #[cfg(windows)]
         preload_directml(&path);
         ort::init_from(&path)
-            .map_err(|e| format!("cannot load ONNX Runtime from {}: {e}", path.display()))?
+            .map_err(|e| format!("no se pudo cargar ONNX Runtime ({}): {e}", path.display()))?
             .with_name("estudio_foto")
             .build()
-            .map_err(|e| format!("cannot start ONNX Runtime: {e}"))
+            .map_err(|e| format!("no se pudo iniciar ONNX Runtime: {e}"))
     })
     .as_ref()
     .map_err(|e| anyhow!("{e}"))
@@ -170,6 +172,8 @@ fn base_builder(env: &Environment) -> Result<SessionBuilder> {
         .with_optimization_level(GraphOptimizationLevel::Level3)
         .map_err(ort_err)?
         .with_intra_threads(threads())
+        .map_err(ort_err)?
+        .with_memory_pattern(!LOW_MEMORY)
         .map_err(ort_err)
 }
 
@@ -198,10 +202,13 @@ fn accelerated_session(env: &Environment, path: &Path) -> Result<(Session, &'sta
         let session = base_builder(env)?
             .with_intra_op_spinning(false)
             .map_err(ort_err)?
-            .with_execution_providers([XNNPACK::default()
-                .with_intra_op_num_threads(n)
-                .build()
-                .error_on_failure()])
+            .with_execution_providers([
+                XNNPACK::default()
+                    .with_intra_op_num_threads(n)
+                    .build()
+                    .error_on_failure(),
+                cpu_provider(),
+            ])
             .map_err(ort_err)?
             .commit_from_file(path)
             .map_err(ort_err)?;
@@ -209,12 +216,25 @@ fn accelerated_session(env: &Environment, path: &Path) -> Result<(Session, &'sta
     }
     #[cfg(not(any(windows, target_os = "android")))]
     {
-        bail!("no accelerated execution provider on this platform")
+        bail!("sin aceleración en esta plataforma")
     }
 }
 
+/// The CPU provider. On Android without the memory arena and memory pattern: activations
+/// are freed as soon as possible, which cuts the peak memory to about a third (ISNet 2.3 GB
+/// -> 0.65 GB, LaMa 0.95 -> 0.45 GB measured on desktop) for some speed.
+fn cpu_provider() -> ort::ep::ExecutionProviderDispatch {
+    ort::ep::CPU::default()
+        .with_arena_allocator(!LOW_MEMORY)
+        .build()
+}
+
 fn cpu_session(env: &Environment, path: &Path) -> Result<(Session, &'static str)> {
-    let session = base_builder(env)?.commit_from_file(path).map_err(ort_err)?;
+    let session = base_builder(env)?
+        .with_execution_providers([cpu_provider()])
+        .map_err(ort_err)?
+        .commit_from_file(path)
+        .map_err(|e| anyhow!("no se pudo cargar el modelo (archivo dañado o incompatible; bórralo y descárgalo de nuevo): {e}"))?;
     Ok((session, "CPU"))
 }
 

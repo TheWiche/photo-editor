@@ -1,0 +1,7 @@
+# Photos used by stress.rs, saved under rust/target/dl/photos: file, title, license, URL.
+dog.jpg	File:Boxer dog posing on the grass.jpg	CC0	https://upload.wikimedia.org/wikipedia/commons/0/07/Boxer_dog_posing_on_the_grass.jpg
+portrait.jpg	File:Bearded man with long hair-3052641.jpg	CC0	https://upload.wikimedia.org/wikipedia/commons/d/db/Bearded_man_with_long_hair-3052641.jpg
+pipe.jpg	File:Bearded man smoking pipe-3013924.jpg	CC0	https://upload.wikimedia.org/wikipedia/commons/4/49/Bearded_man_smoking_pipe-3013924.jpg
+couple_beach.jpg	File:Couple wading beside fishing boats at Juan Griego Beach, Margarita Island, Venezuela.jpg	CC0	https://upload.wikimedia.org/wikipedia/commons/b/b1/Couple_wading_beside_fishing_boats_at_Juan_Griego_Beach%2C_Margarita_Island%2C_Venezuela.jpg
+parasols.jpg	File:Parasols, Evening, Beach, Rincon de la Victoria, Andalusia, Spain.jpg	CC0	https://upload.wikimedia.org/wikipedia/commons/9/98/Parasols%2C_Evening%2C_Beach%2C_Rincon_de_la_Victoria%2C_Andalusia%2C_Spain.jpg
+panorama.jpg	File:Tsuda no Matsubara pano 1235.jpg	CC0	https://upload.wikimedia.org/wikipedia/commons/e/e1/Tsuda_no_Matsubara_pano_1235.jpg

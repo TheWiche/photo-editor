@@ -153,7 +153,7 @@ struct R<'a> {
 impl<'a> R<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8]> {
         if n > self.b.len() - self.pos {
-            bail!("project file is truncated");
+            bail!("el archivo del proyecto está incompleto");
         }
         let s = &self.b[self.pos..self.pos + n];
         self.pos += n;
@@ -171,7 +171,7 @@ impl<'a> R<'a> {
     fn f32(&mut self) -> Result<f32> {
         let v = f32::from_le_bytes(self.take(4)?.try_into()?);
         if !v.is_finite() {
-            bail!("project file contains an invalid number");
+            bail!("el archivo del proyecto contiene un número no válido");
         }
         Ok(v)
     }
@@ -179,63 +179,64 @@ impl<'a> R<'a> {
         match self.u8()? {
             0 => Ok(false),
             1 => Ok(true),
-            _ => bail!("project file is corrupt (flag)"),
+            _ => bail!("el archivo del proyecto está dañado (indicador)"),
         }
     }
     fn bytes(&mut self, max: usize) -> Result<&'a [u8]> {
         let n = self.u32()? as usize;
         if n > max {
-            bail!("project file is corrupt (field too long)");
+            bail!("el archivo del proyecto está dañado (campo demasiado largo)");
         }
         self.take(n)
     }
     fn string(&mut self, max: usize) -> Result<String> {
         Ok(std::str::from_utf8(self.bytes(max)?)
-            .context("project file is corrupt (text)")?
+            .context("el archivo del proyecto está dañado (texto)")?
             .to_owned())
     }
 }
 
 fn check_dims(w: u32, h: u32) -> Result<()> {
     if w == 0 || h == 0 || w > MAX_DIM || h > MAX_DIM || w as u64 * h as u64 > MAX_PIXELS {
-        bail!("project file is corrupt or too large ({w}x{h})");
+        bail!("el archivo del proyecto está dañado o es demasiado grande ({w}x{h})");
     }
     Ok(())
 }
 
 fn decode_png(png: &[u8], w: u32, h: u32) -> Result<Raster> {
     let mut decoder =
-        PngDecoder::new(Cursor::new(png)).context("project layer image is corrupt")?;
+        PngDecoder::new(Cursor::new(png)).context("una imagen de capa del proyecto está dañada")?;
     let mut limits = Limits::default();
     limits.max_image_width = Some(w);
     limits.max_image_height = Some(h);
     limits.max_alloc = Some(w as u64 * h as u64 * 8 + (1 << 20));
     decoder
         .set_limits(limits)
-        .context("project layer image is too large")?;
+        .context("una imagen de capa del proyecto es demasiado grande")?;
     if decoder.dimensions() != (w, h) {
-        bail!("project layer image has the wrong size");
+        bail!("una imagen de capa del proyecto tiene un tamaño incorrecto");
     }
-    let img = DynamicImage::from_decoder(decoder).context("project layer image is corrupt")?;
+    let img = DynamicImage::from_decoder(decoder)
+        .context("una imagen de capa del proyecto está dañada")?;
     Raster::from_rgba(w, h, img.into_rgba8().into_raw())
 }
 
 /// Parses a project; returns the state with fresh layer ids 1..=n and the next free id.
 pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
     if bytes.len() < 20 + 32 || &bytes[..8] != MAGIC {
-        bail!("not a project file");
+        bail!("no es un archivo de proyecto");
     }
     let version = u32::from_le_bytes(bytes[8..12].try_into()?);
     if version == 0 || version > VERSION {
-        bail!("unsupported project version {version} (this app reads up to {VERSION})");
+        bail!("versión de proyecto {version} no compatible (esta aplicación lee hasta la {VERSION}); actualiza la aplicación");
     }
     let body_len = u64::from_le_bytes(bytes[12..20].try_into()?);
     if body_len != (bytes.len() - 20 - 32) as u64 {
-        bail!("project file is truncated or corrupt");
+        bail!("el archivo del proyecto está incompleto o dañado");
     }
     let body = &bytes[20..bytes.len() - 32];
     if Sha256::digest(body).as_slice() != &bytes[bytes.len() - 32..] {
-        bail!("project file is corrupt (checksum mismatch)");
+        bail!("el archivo del proyecto está dañado (suma de comprobación)");
     }
 
     let mut r = R { b: body, pos: 0 };
@@ -244,7 +245,7 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
     check_dims(width, height)?;
     let count = r.u32()?;
     if count == 0 || count > MAX_LAYERS {
-        bail!("project file has an invalid layer count");
+        bail!("el archivo del proyecto tiene un número de capas no válido");
     }
     let mut total_bytes = 0u64;
     let mut layers = Vec::with_capacity(count as usize);
@@ -259,14 +260,14 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
             3 => BlendMode::Overlay,
             4 => BlendMode::Darken,
             5 => BlendMode::Lighten,
-            _ => bail!("project file is corrupt (blend mode)"),
+            _ => bail!("el archivo del proyecto está dañado (modo de fusión)"),
         };
         let brightness = r.f32()?;
         let contrast = r.f32()?;
         let saturation = r.f32()?;
         let n = r.u32()?;
         if n > MAX_CURVE {
-            bail!("project file is corrupt (curve)");
+            bail!("el archivo del proyecto está dañado (curva)");
         }
         let mut curve = Vec::with_capacity(n as usize);
         for _ in 0..n {
@@ -283,7 +284,7 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
             };
             let n = r.u32()?;
             if n != 0 && n as usize != adjust::HSL_BANDS {
-                bail!("project file is corrupt (hsl)");
+                bail!("el archivo del proyecto está dañado (HSL)");
             }
             let mut hsl = Vec::with_capacity(n as usize);
             for _ in 0..n {
@@ -309,7 +310,7 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
         let y = r.i32()?;
         let scale = r.f32()?;
         if !(0.05..=20.0).contains(&scale) {
-            bail!("project file is corrupt (scale)");
+            bail!("el archivo del proyecto está dañado (escala)");
         }
         let (kind, text, pixels) = match r.u8()? {
             1 => {
@@ -321,7 +322,7 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
                     0 => TextAlignment::Left,
                     1 => TextAlignment::Center,
                     2 => TextAlignment::Right,
-                    _ => bail!("project file is corrupt (alignment)"),
+                    _ => bail!("el archivo del proyecto está dañado (alineación)"),
                 };
                 let spec = text::sanitize(&TextSpec {
                     content,
@@ -339,12 +340,12 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
                 check_dims(w, h)?;
                 total_bytes += w as u64 * h as u64 * 4;
                 if total_bytes > MAX_TOTAL_BYTES {
-                    bail!("project is too large to open");
+                    bail!("el proyecto es demasiado grande para abrirlo");
                 }
                 let png = r.bytes(usize::MAX)?;
                 (LayerKind::Image, None, decode_png(png, w, h)?)
             }
-            _ => bail!("project file is corrupt (layer kind)"),
+            _ => bail!("el archivo del proyecto está dañado (tipo de capa)"),
         };
         layers.push(Layer {
             id: i + 1,
@@ -362,12 +363,12 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
         });
     }
     if r.pos != body.len() {
-        bail!("project file has trailing data");
+        bail!("el archivo del proyecto tiene datos sobrantes");
     }
     let active = layers
         .last()
         .map(|l| l.id)
-        .ok_or_else(|| anyhow!("no layers"))?;
+        .ok_or_else(|| anyhow!("el proyecto no tiene capas"))?;
     Ok((
         State {
             width,

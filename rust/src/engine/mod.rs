@@ -16,4 +16,6 @@ pub mod selection;
 pub mod text;
 
 #[cfg(test)]
+mod stress;
+#[cfg(test)]
 mod tests;

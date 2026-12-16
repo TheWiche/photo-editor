@@ -1350,7 +1350,7 @@ fn corrupt_projects_are_rejected() {
         .err()
         .unwrap()
         .to_string()
-        .contains("version"));
+        .contains("versión"));
 
     // Hostile but correctly checksummed bodies: huge sizes and counts are refused before
     // allocating.
@@ -1408,7 +1408,10 @@ fn corrupt_projects_are_rejected() {
         .err()
         .unwrap()
         .to_string();
-    assert!(err.contains("too large") || err.contains("size"), "{err}");
+    assert!(
+        err.contains("demasiado grande") || err.contains("tamaño"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -1951,7 +1954,10 @@ fn magic_eraser_validates_input() {
         .erase_with_ai(std::slice::from_ref(&stroke), missing)
         .err()
         .unwrap();
-    assert!(err.to_string().contains("model not found"), "{err}");
+    assert!(
+        err.to_string().contains("no se encuentra el modelo"),
+        "{err}"
+    );
     assert_eq!(doc.undo_len(), 0);
     doc.add_text_layer(spec("x")).unwrap();
     assert!(doc.erase_with_ai(&[stroke], missing).is_err(), "text layer");

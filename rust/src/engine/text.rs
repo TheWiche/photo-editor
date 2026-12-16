@@ -30,14 +30,14 @@ fn font(bold: bool) -> Result<&'static FontRef<'static>> {
             ))
         })
         .as_ref()
-        .ok_or_else(|| anyhow!("bundled font is invalid"))?;
+        .ok_or_else(|| anyhow!("la fuente incluida no es válida"))?;
     Ok(if bold { &fonts.1 } else { &fonts.0 })
 }
 
 /// Clamps the size, validates the content length.
 pub fn sanitize(spec: &TextSpec) -> Result<TextSpec> {
     if spec.content.chars().count() > MAX_CHARS {
-        bail!("text is too long (max {MAX_CHARS} characters)");
+        bail!("el texto es demasiado largo (máximo {MAX_CHARS} caracteres)");
     }
     let size = if spec.size.is_finite() {
         spec.size.clamp(MIN_SIZE, MAX_SIZE)
@@ -86,7 +86,7 @@ pub fn render(spec: &TextSpec) -> Result<Raster> {
     let width = (max_w + 2.0 * pad).ceil().max(1.0) as u64;
     let height = (line_h * lines.len() as f32 + 2.0 * pad).ceil().max(1.0) as u64;
     if width * height > MAX_PIXELS {
-        bail!("text is too large to render");
+        bail!("el texto es demasiado grande para dibujarlo");
     }
     let (width, height) = (width as u32, height as u32);
     let mut coverage = vec![0f32; width as usize * height as usize];

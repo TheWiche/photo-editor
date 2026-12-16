@@ -4,7 +4,7 @@ use std::path::Path;
 
 use anyhow::{anyhow, bail, Result};
 use fast_image_resize::PixelType;
-use ort::session::Session;
+use ort::session::{OutputSelector, RunOptions, Session};
 use ort::value::Tensor;
 use rayon::prelude::*;
 
@@ -17,10 +17,21 @@ const SIZE: usize = 1024;
 fn run(session: &mut Session, input: &[f32]) -> Result<Vec<f32>> {
     let tensor = Tensor::from_array((vec![1i64, 3, SIZE as i64, SIZE as i64], input.to_vec()))
         .map_err(ort_err)?;
-    let outputs = session.run(ort::inputs![tensor]).map_err(ort_err)?;
-    let (shape, data) = outputs[0].try_extract_tensor::<f32>().map_err(ort_err)?;
+    // Only the final mask: ONNX Runtime then skips the side outputs (less memory and time).
+    let first = session
+        .outputs()
+        .first()
+        .map(|o| o.name().to_string())
+        .ok_or_else(|| anyhow!("el modelo para quitar fondos no tiene el formato esperado"))?;
+    let options = RunOptions::new()
+        .map_err(ort_err)?
+        .with_outputs(OutputSelector::no_default().with(first));
+    let outputs = session
+        .run_with_options(ort::inputs![tensor], &options)
+        .map_err(ort_err)?;
+    let (_, data) = outputs[0].try_extract_tensor::<f32>().map_err(ort_err)?;
     if data.len() < SIZE * SIZE {
-        bail!("unexpected model output shape {shape:?}");
+        bail!("el modelo para quitar fondos devolvió un resultado inesperado");
     }
     Ok(data[..SIZE * SIZE].to_vec())
 }
@@ -57,7 +68,7 @@ fn predict(model_path: &Path, rgba: &[u8]) -> Result<Vec<f32>> {
 pub fn cut_out(layer: &Raster, model_path: &Path) -> Result<Raster> {
     let (bx, by, bw, bh) = layer
         .opaque_bounds()
-        .ok_or_else(|| anyhow!("the layer is empty"))?;
+        .ok_or_else(|| anyhow!("la capa está vacía"))?;
     let region = layer.crop(bx, by, bw, bh);
     let small = resize_bytes(
         &region.data,

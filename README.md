@@ -13,7 +13,7 @@ Editor de fotos nativo para Android y Windows: interfaz en Flutter y motor de im
 - Pincel y borrador.
 - Retoque: tampón de clonar, pincel corrector, difuminar y pixelar.
 - Niveles con histograma y HSL por color.
-- Borrador mágico con LaMa (Apache-2.0), ~90 MB, descarga única.
+- Borrador mágico con LaMa (Apache-2.0), ~200 MB, descarga única.
 - Proyectos guardados, autoguardado y recuperación.
 - Exportar a PNG, JPG y WebP (sin pérdida).
 - Quitar fondo con ISNet general-use (Apache-2.0) sobre ONNX Runtime. El modelo (~170 MB) se

@@ -197,7 +197,7 @@ pub fn polygon_mask(w: u32, h: u32, points: &[Point]) -> Vec<u8> {
 /// `tolerance` from the seed, either connected to it (4-neighbourhood) or anywhere.
 pub fn wand_mask(img: &Raster, x: i32, y: i32, tolerance: u8, contiguous: bool) -> Result<Vec<u8>> {
     if x < 0 || y < 0 || x as u32 >= img.width || y as u32 >= img.height {
-        bail!("magic wand point is outside the image");
+        bail!("el punto de la varita mágica está fuera de la imagen");
     }
     let (w, h) = (img.width as usize, img.height as usize);
     let si = (y as usize * w + x as usize) * 4;

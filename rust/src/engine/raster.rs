@@ -59,24 +59,29 @@ impl Raster {
     pub fn decode(bytes: &[u8]) -> Result<Raster> {
         let reader = ImageReader::new(Cursor::new(bytes))
             .with_guessed_format()
-            .context("cannot read image")?;
+            .context("no se pudo leer la imagen")?;
         match reader.format() {
             Some(image::ImageFormat::Png | image::ImageFormat::Jpeg | image::ImageFormat::WebP) => {
             }
-            Some(other) => bail!("unsupported image format {other:?} (PNG, JPEG or WebP expected)"),
-            None => bail!("unrecognised image format (PNG, JPEG or WebP expected)"),
+            Some(other) => {
+                bail!("formato de imagen {other:?} no compatible (se admite PNG, JPEG o WebP)")
+            }
+            None => bail!("formato de imagen no reconocido (se admite PNG, JPEG o WebP)"),
         }
-        let mut decoder = reader.into_decoder().context("cannot decode image")?;
+        let mut decoder = reader
+            .into_decoder()
+            .context("no se pudo decodificar la imagen (archivo dañado o demasiado grande)")?;
         // A broken EXIF block must not prevent opening the photo.
         let orientation = decoder
             .orientation()
             .unwrap_or(image::metadata::Orientation::NoTransforms);
-        let mut img = DynamicImage::from_decoder(decoder).context("cannot decode image")?;
+        let mut img = DynamicImage::from_decoder(decoder)
+            .context("no se pudo decodificar la imagen (archivo dañado o demasiado grande)")?;
         img.apply_orientation(orientation);
         let rgba = img.into_rgba8();
         let (w, h) = rgba.dimensions();
         if w == 0 || h == 0 {
-            bail!("image is empty");
+            bail!("la imagen está vacía");
         }
         Raster::from_rgba(w, h, rgba.into_raw())
     }
@@ -222,7 +227,7 @@ fn resize_region_bytes(
     dh: u32,
 ) -> Result<Vec<u8>> {
     if dw == 0 || dh == 0 || sw == 0 || sh == 0 {
-        bail!("cannot resize to or from an empty image");
+        bail!("no se puede redimensionar una imagen vacía");
     }
     let (l, t, w, h) = region;
     let l = l.clamp(0.0, sw as f64);
@@ -230,14 +235,14 @@ fn resize_region_bytes(
     let w = w.clamp(1e-3, sw as f64 - l).max(1e-3);
     let h = h.clamp(1e-3, sh as f64 - t).max(1e-3);
     let src_view = fr::images::ImageRef::new(sw, sh, src, fr::PixelType::U8x4)
-        .map_err(|e| anyhow!("resize source: {e}"))?;
+        .map_err(|e| anyhow!("error al redimensionar (origen): {e}"))?;
     let mut dst = fr::images::Image::new(dw, dh, fr::PixelType::U8x4);
     let options = fr::ResizeOptions::new()
         .resize_alg(fr::ResizeAlg::Convolution(fr::FilterType::Bilinear))
         .crop(l, t, w, h);
     fr::Resizer::new()
         .resize(&src_view, &mut dst, &options)
-        .map_err(|e| anyhow!("resize failed: {e}"))?;
+        .map_err(|e| anyhow!("error al redimensionar: {e}"))?;
     Ok(dst.into_vec())
 }
 
@@ -252,10 +257,10 @@ pub fn resize_bytes(
     use_alpha: bool,
 ) -> Result<Vec<u8>> {
     if dw == 0 || dh == 0 || sw == 0 || sh == 0 {
-        bail!("cannot resize to or from an empty image");
+        bail!("no se puede redimensionar una imagen vacía");
     }
     let src_view = fr::images::ImageRef::new(sw, sh, src, pixel_type)
-        .map_err(|e| anyhow!("resize source: {e}"))?;
+        .map_err(|e| anyhow!("error al redimensionar (origen): {e}"))?;
     let mut dst = fr::images::Image::new(dw, dh, pixel_type);
     // Bilinear with adaptive support: properly antialiased for big reductions and much cheaper
     // than Lanczos, which matters on phones.
@@ -264,6 +269,6 @@ pub fn resize_bytes(
         .use_alpha(use_alpha);
     fr::Resizer::new()
         .resize(&src_view, &mut dst, &options)
-        .map_err(|e| anyhow!("resize failed: {e}"))?;
+        .map_err(|e| anyhow!("error al redimensionar: {e}"))?;
     Ok(dst.into_vec())
 }

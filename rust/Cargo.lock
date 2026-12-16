@@ -1507,6 +1507,7 @@ dependencies = [
  "flutter_rust_bridge",
  "image",
  "libloading",
+ "log",
  "ort",
  "rayon",
  "rustls",
