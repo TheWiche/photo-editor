@@ -161,10 +161,8 @@ class _ExportDialogState extends State<ExportDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            ExportOptions(_format, _quality.round()),
-          ),
+          onPressed: () =>
+              Navigator.pop(context, ExportOptions(_format, _quality.round())),
           child: const Text('Exportar…'),
         ),
       ],

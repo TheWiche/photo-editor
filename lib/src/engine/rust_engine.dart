@@ -16,29 +16,25 @@ class RustPhotoEngine implements PhotoEngine {
       _RustDocument(await rust.Editor.openProject(bytes: bytes));
 
   @override
-  ModelInfo modelInfo(AiModel model) => switch (model) {
-    AiModel.background => rust.backgroundModel(),
-    AiModel.eraser => rust.eraserModel(),
-  };
+  ModelInfo modelInfo(AiKind kind) => rust.aiModel(kind: kind);
 
   @override
-  String? modelPath(AiModel model, String dir) => switch (model) {
-    AiModel.background => rust.backgroundModelPath(dir: dir),
-    AiModel.eraser => rust.eraserModelPath(dir: dir),
-  };
+  String? modelPath(AiKind kind, String dir) =>
+      rust.aiModelPath(kind: kind, dir: dir);
 
   @override
-  Stream<DownloadProgress> downloadModel(AiModel model, String dir) =>
-      switch (model) {
-        AiModel.background => rust.downloadBackgroundModel(dir: dir),
-        AiModel.eraser => rust.downloadEraserModel(dir: dir),
-      };
+  Stream<DownloadProgress> downloadModel(AiKind kind, String dir) =>
+      rust.downloadAiModel(kind: kind, dir: dir);
 
   @override
-  Future<void> deleteModel(AiModel model, String dir) => switch (model) {
-    AiModel.background => rust.deleteBackgroundModel(dir: dir),
-    AiModel.eraser => rust.deleteEraserModel(dir: dir),
-  };
+  Future<void> deleteModel(AiKind kind, String dir) =>
+      rust.deleteAiModel(kind: kind, dir: dir);
+
+  @override
+  double aiProgress() => rust.aiProgress();
+
+  @override
+  void aiCancel() => rust.aiCancel();
 }
 
 class _RustDocument implements EditorDocument {
@@ -89,12 +85,8 @@ class _RustDocument implements EditorDocument {
   }) => _e.setAdjustments(id: id, adjustments: adjustments, commit: commit);
 
   @override
-  Future<void> setLayerPosition(
-    int id,
-    int x,
-    int y, {
-    required bool commit,
-  }) => _e.setLayerPosition(id: id, x: x, y: y, commit: commit);
+  Future<void> setLayerPosition(int id, int x, int y, {required bool commit}) =>
+      _e.setLayerPosition(id: id, x: x, y: y, commit: commit);
 
   @override
   Future<void> setLayerScale(int id, double scale, {required bool commit}) =>
@@ -225,6 +217,34 @@ class _RustDocument implements EditorDocument {
   @override
   Future<void> eraseWithAi(List<Stroke> strokes, String modelPath) =>
       _e.eraseWithAi(strokes: strokes, modelPath: modelPath);
+
+  @override
+  Future<void> smartSelect(List<SmartPoint> points, String modelPath) =>
+      _e.smartSelect(points: points, modelPath: modelPath);
+
+  @override
+  Future<void> upscale(int factor, String modelPath) =>
+      _e.upscale(factor: factor, modelPath: modelPath);
+
+  @override
+  Future<void> depthBlur(
+    double strength,
+    DocPoint? focus, {
+    required bool commit,
+    required String modelPath,
+  }) => _e.depthBlur(
+    strength: strength,
+    focus: focus,
+    commit: commit,
+    modelPath: modelPath,
+  );
+
+  @override
+  Future<void> cancelDepthBlur() => _e.cancelDepthBlur();
+
+  @override
+  Future<void> addDepthLayer(String modelPath) =>
+      _e.addDepthLayer(modelPath: modelPath);
 
   @override
   Future<void> undo() => _e.undo();

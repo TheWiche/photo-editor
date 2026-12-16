@@ -17,13 +17,13 @@ use super::document::Document;
 use super::raster::Raster;
 use crate::api::editor::{Point, Rect, SelectionMode, Stroke};
 
-fn root() -> PathBuf {
+pub(super) fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("target")
         .join("dl")
 }
 
-fn setup() -> (String, bool) {
+pub(super) fn setup() -> (String, bool) {
     if std::env::var_os("ORT_DYLIB_PATH").is_none() {
         std::env::set_var(
             "ORT_DYLIB_PATH",
@@ -35,17 +35,17 @@ fn setup() -> (String, bool) {
     (std::env::var("TAG").unwrap_or_else(|_| "run".into()), cpu)
 }
 
-fn photo(name: &str) -> Raster {
+pub(super) fn photo(name: &str) -> Raster {
     let bytes = std::fs::read(root().join("photos").join(name)).unwrap();
     Raster::decode(&bytes).unwrap()
 }
 
-fn model(var: &str) -> PathBuf {
+pub(super) fn model(var: &str) -> PathBuf {
     PathBuf::from(std::env::var(var).unwrap_or_else(|_| panic!("set {var}")))
 }
 
 /// Saves `img` (alpha shown over a checkerboard) scaled to fit `max` pixels.
-fn save(img: &Raster, region: Option<(u32, u32, u32, u32)>, max: u32, file: &str) {
+pub(super) fn save(img: &Raster, region: Option<(u32, u32, u32, u32)>, max: u32, file: &str) {
     let img = match region {
         Some((x, y, w, h)) => {
             let x = x.min(img.width - 1);

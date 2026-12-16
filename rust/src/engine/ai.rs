@@ -8,7 +8,7 @@
 //! Sessions are cached per model file: two on desktop, one on Android (memory).
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -36,6 +36,36 @@ static FORCE_CPU: AtomicBool = AtomicBool::new(false);
 
 fn lock() -> MutexGuard<'static, Vec<Loaded>> {
     SESSIONS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Progress (f32 bits) and cancel request of the running long operation (upscale).
+static PROGRESS: AtomicU32 = AtomicU32::new(0);
+static CANCEL: AtomicBool = AtomicBool::new(false);
+
+/// Starts a long operation: progress 0, no cancel request.
+pub fn begin_long() {
+    CANCEL.store(false, Ordering::SeqCst);
+    set_progress(0.0);
+}
+
+pub fn set_progress(p: f32) {
+    PROGRESS.store(p.clamp(0.0, 1.0).to_bits(), Ordering::SeqCst);
+}
+
+pub fn progress() -> f32 {
+    f32::from_bits(PROGRESS.load(Ordering::SeqCst))
+}
+
+pub fn request_cancel() {
+    CANCEL.store(true, Ordering::SeqCst);
+}
+
+/// Error when the user asked to stop the running operation.
+pub fn check_cancel() -> Result<()> {
+    if CANCEL.load(Ordering::SeqCst) {
+        bail!("operación cancelada");
+    }
+    Ok(())
 }
 
 /// Test hook: skip the accelerated execution provider.

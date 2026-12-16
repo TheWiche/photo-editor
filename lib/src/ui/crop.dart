@@ -24,8 +24,7 @@ const aspectPresets = [
 
 /// Crop rectangle in document pixels.
 class CropController extends ChangeNotifier {
-  CropController(this.docSize)
-    : _rect = Offset.zero & docSize;
+  CropController(this.docSize) : _rect = Offset.zero & docSize;
 
   Size docSize;
   Rect _rect;
@@ -35,7 +34,8 @@ class CropController extends ChangeNotifier {
   AspectPreset get preset => _preset;
 
   /// Minimum crop size in document pixels.
-  double get minSide => math.max(1, math.min(docSize.width, docSize.height) / 50);
+  double get minSide =>
+      math.max(1, math.min(docSize.width, docSize.height) / 50);
 
   set rect(Rect r) {
     _rect = r;

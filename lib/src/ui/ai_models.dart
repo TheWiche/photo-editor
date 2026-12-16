@@ -19,15 +19,32 @@ String formatBytes(BigInt bytes) {
 
 /// What each model is for, in the user's words.
 const modelPurpose = {
-  AiModel.background: (
+  AiKind.background: (
     title: 'Quitar fondo',
     consentTitle: 'Descargar el modelo para quitar fondos',
     why: 'Para quitar el fondo se necesita',
   ),
-  AiModel.eraser: (
+  AiKind.eraser: (
     title: 'Borrador mágico',
     consentTitle: 'Descargar el modelo del borrador mágico',
     why: 'Para borrar objetos con el borrador mágico se necesita',
+  ),
+  AiKind.segment: (
+    title: 'Selección inteligente',
+    consentTitle: 'Descargar el modelo de selección inteligente',
+    why: 'Para seleccionar objetos con un clic se necesita',
+  ),
+  AiKind.upscale: (
+    title: 'Ampliar imagen',
+    consentTitle: 'Descargar el modelo para ampliar imágenes',
+    why: 'Para ampliar la imagen sin perder detalle se necesita',
+  ),
+  AiKind.depth: (
+    title: 'Desenfoque de fondo',
+    consentTitle: 'Descargar el modelo de profundidad',
+    why:
+        'Para saber qué está cerca y qué lejos, y desenfocar el fondo, se '
+        'necesita',
   ),
 };
 
@@ -36,7 +53,7 @@ const modelPurpose = {
 Future<String?> ensureModel(
   BuildContext context,
   EditorController controller,
-  AiModel kind,
+  AiKind kind,
 ) async {
   final engine = controller.engine;
   final String dir;
@@ -93,7 +110,7 @@ Future<void> runBackgroundRemovalFlow(
   BuildContext context,
   EditorController controller,
 ) async {
-  final path = await ensureModel(context, controller, AiModel.background);
+  final path = await ensureModel(context, controller, AiKind.background);
   if (path == null) return;
   final layerName = controller.activeLayer?.name;
   final done = await controller.removeBackground(path);
@@ -113,7 +130,7 @@ Future<bool> runMagicEraseFlow(
   EditorController controller,
   List<Stroke> strokes,
 ) async {
-  final path = await ensureModel(context, controller, AiModel.eraser);
+  final path = await ensureModel(context, controller, AiKind.eraser);
   if (path == null) return false;
   final done = await controller.eraseWithAi(strokes, path);
   if (done) {
@@ -155,9 +172,9 @@ class _ModelsDialog extends StatefulWidget {
 }
 
 class _ModelsDialogState extends State<_ModelsDialog> {
-  final _deleting = <AiModel>{};
+  final _deleting = <AiKind>{};
 
-  Future<void> _delete(AiModel kind, ModelInfo model) async {
+  Future<void> _delete(AiKind kind, ModelInfo model) async {
     setState(() => _deleting.add(kind));
     try {
       await widget.controller.engine.deleteModel(kind, widget.dir);
@@ -178,6 +195,7 @@ class _ModelsDialogState extends State<_ModelsDialog> {
     return AlertDialog(
       icon: const Icon(Icons.memory),
       title: const Text('Modelos de IA'),
+      scrollable: true,
       content: SizedBox(
         width: 440,
         child: Column(
@@ -194,7 +212,7 @@ class _ModelsDialogState extends State<_ModelsDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            for (final kind in AiModel.values)
+            for (final kind in AiKind.values)
               Builder(
                 builder: (context) {
                   ModelInfo? model;
@@ -244,15 +262,16 @@ class _ModelsDialogState extends State<_ModelsDialog> {
     );
   }
 }
+
 class ModelConsentDialog extends StatelessWidget {
   const ModelConsentDialog({
     super.key,
     required this.model,
-    this.kind = AiModel.background,
+    this.kind = AiKind.background,
   });
 
   final ModelInfo model;
-  final AiModel kind;
+  final AiKind kind;
 
   @override
   Widget build(BuildContext context) {
@@ -384,7 +403,9 @@ class _ModelDownloadDialogState extends State<ModelDownloadDialog> {
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        title: Text(_error == null ? 'Descargando modelo…' : 'Error en la descarga'),
+        title: Text(
+          _error == null ? 'Descargando modelo…' : 'Error en la descarga',
+        ),
         content: SizedBox(
           width: 380,
           child: Column(

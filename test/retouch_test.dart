@@ -18,7 +18,10 @@ Future<void> drawStroke(
   Offset to, {
   PointerDeviceKind kind = PointerDeviceKind.mouse,
 }) async {
-  final g = await t.startGesture(docToScreen(t, doc, from.dx, from.dy), kind: kind);
+  final g = await t.startGesture(
+    docToScreen(t, doc, from.dx, from.dy),
+    kind: kind,
+  );
   for (var i = 1; i <= 5; i++) {
     final p = Offset.lerp(from, to, i / 5)!;
     await g.moveTo(docToScreen(t, doc, p.dx, p.dy));
@@ -32,7 +35,9 @@ Future<void> tapAt(WidgetTester t, FakeDocument doc, double x, double y) =>
     mouseDrag(t, [docToScreen(t, doc, x, y)]);
 
 void main() {
-  testWidgets('clone stamp: Alt+click sets the source, offset stays aligned', (t) async {
+  testWidgets('clone stamp: Alt+click sets the source, offset stays aligned', (
+    t,
+  ) async {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     final doc = engine.doc;
@@ -83,8 +88,14 @@ void main() {
     expect(doc.calls, contains('undo'));
   });
 
-  testWidgets('touch: «Fijar origen» and long press choose the source', (t) async {
-    final (engine, _) = await pumpApp(t, size: phone, platform: TargetPlatform.android);
+  testWidgets('touch: «Fijar origen» and long press choose the source', (
+    t,
+  ) async {
+    final (engine, _) = await pumpApp(
+      t,
+      size: phone,
+      platform: TargetPlatform.android,
+    );
     await openPhoto(t);
     final doc = engine.doc;
     await t.tap(find.byTooltip('Elegir herramienta'));
@@ -174,10 +185,15 @@ void main() {
     await press(t, LogicalKeyboardKey.keyR);
     await drawStroke(t, doc, const Offset(100, 100), const Offset(200, 100));
     expect(doc.effects, isEmpty);
-    expect(find.textContaining('solo funciona sobre capas de imagen'), findsOneWidget);
+    expect(
+      find.textContaining('solo funciona sobre capas de imagen'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('magic eraser: strokes, download consent, erase and clear', (t) async {
+  testWidgets('magic eraser: strokes, download consent, erase and clear', (
+    t,
+  ) async {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     final doc = engine.doc;
@@ -198,12 +214,15 @@ void main() {
     await drawStroke(t, doc, const Offset(200, 200), const Offset(300, 220));
     await t.tap(apply);
     await t.pumpAndSettle();
-    expect(find.text('Descargar el modelo del borrador mágico'), findsOneWidget);
+    expect(
+      find.text('Descargar el modelo del borrador mágico'),
+      findsOneWidget,
+    );
     expect(find.text('Rellenador de prueba'), findsOneWidget);
     await t.tap(find.text('Descargar (200 MB)'));
     await t.pump();
-    expect(engine.lastDownload, AiModel.eraser);
-    engine.installed.add(AiModel.eraser);
+    expect(engine.lastDownload, AiKind.eraser);
+    engine.installed.add(AiKind.eraser);
     await engine.download!.close();
     await t.pumpAndSettle();
 
@@ -237,12 +256,21 @@ void main() {
     await t.tap(find.byTooltip('Modelos de IA descargados'));
     await t.pumpAndSettle();
     expect(find.text('Modelos de IA'), findsOneWidget);
-    expect(find.textContaining('Segmentador de prueba · 44 MB · Descargado'), findsOneWidget);
-    expect(find.textContaining('Rellenador de prueba · 200 MB · No descargado'), findsOneWidget);
+    expect(
+      find.textContaining('Segmentador de prueba · 44 MB · Descargado'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Rellenador de prueba · 200 MB · No descargado'),
+      findsOneWidget,
+    );
     await t.tap(find.byTooltip('Eliminar «Segmentador de prueba»'));
     await t.pumpAndSettle();
-    expect(engine.deleted, [AiModel.background]);
-    expect(find.textContaining('Segmentador de prueba · 44 MB · No descargado'), findsOneWidget);
+    expect(engine.deleted, [AiKind.background]);
+    expect(
+      find.textContaining('Segmentador de prueba · 44 MB · No descargado'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Cerrar'));
     await t.pumpAndSettle();
   });
@@ -307,7 +335,9 @@ void main() {
     expect(doc.layers.single.adjustments.hsl, isEmpty);
   });
 
-  testWidgets('shortcuts keep working after focus falls back to a scope', (t) async {
+  testWidgets('shortcuts keep working after focus falls back to a scope', (
+    t,
+  ) async {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     await t.tap(find.byTooltip('Voltear horizontalmente (espejo)'));

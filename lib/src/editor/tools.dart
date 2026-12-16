@@ -3,7 +3,20 @@ import 'package:flutter/services.dart';
 
 import '../engine/engine.dart';
 
-enum Tool { hand, move, select, brush, eraser, clone, heal, blur, magic, text }
+enum Tool {
+  hand,
+  move,
+  select,
+  smart,
+  brush,
+  eraser,
+  clone,
+  heal,
+  blur,
+  magic,
+  depth,
+  text,
+}
 
 extension ToolX on Tool {
   /// Tools that paint strokes with a round brush.
@@ -27,7 +40,13 @@ extension ToolX on Tool {
 enum SelectShape { rect, ellipse, lasso, wand }
 
 class ToolInfo {
-  const ToolInfo(this.label, this.shortcut, this.key, this.help, this.touchHelp);
+  const ToolInfo(
+    this.label,
+    this.shortcut,
+    this.key,
+    this.help,
+    this.touchHelp,
+  );
 
   final String label;
   final String shortcut;
@@ -59,6 +78,15 @@ const toolInfo = {
     LogicalKeyboardKey.keyM,
     'Mayús suma, Alt resta. Supr borra lo seleccionado.',
     'Elige forma y modo arriba; las acciones están en «Selección».',
+  ),
+  Tool.smart: ToolInfo(
+    'Selección inteligente',
+    'W',
+    LogicalKeyboardKey.keyW,
+    'Haz clic en un objeto para seleccionarlo. Mayús+clic (o «Quitar») '
+        'marca lo que debe quedar fuera.',
+    'Toca un objeto para seleccionarlo. Con «Quitar», toca lo que debe '
+        'quedar fuera.',
   ),
   Tool.brush: ToolInfo(
     'Pincel',
@@ -102,6 +130,14 @@ const toolInfo = {
     'Pinta sobre lo que quieras quitar (varios trazos) y pulsa «Borrar».',
     'Pinta sobre lo que quieras quitar y pulsa «Borrar».',
   ),
+  Tool.depth: ToolInfo(
+    'Desenfoque de fondo',
+    'F',
+    LogicalKeyboardKey.keyF,
+    'El sujeto queda nítido; haz clic para enfocar otra cosa. '
+        'Nada cambia hasta que pulses «Aplicar».',
+    'El sujeto queda nítido; toca para enfocar otra cosa. Luego «Aplicar».',
+  ),
   Tool.text: ToolInfo(
     'Texto',
     'T',
@@ -115,12 +151,14 @@ const toolIcons = {
   Tool.hand: Icons.pan_tool_outlined,
   Tool.move: Icons.open_with,
   Tool.select: Icons.highlight_alt,
+  Tool.smart: Icons.ads_click,
   Tool.brush: Icons.brush_outlined,
   Tool.eraser: Icons.cleaning_services_outlined,
   Tool.clone: Icons.approval_outlined,
   Tool.heal: Icons.healing_outlined,
   Tool.blur: Icons.blur_on,
   Tool.magic: Icons.auto_awesome_outlined,
+  Tool.depth: Icons.portrait_outlined,
   Tool.text: Icons.text_fields,
 };
 
@@ -216,6 +254,12 @@ class ToolController extends ChangeNotifier {
   bool _pickingSource = false;
   final List<MagicStroke> _magicStrokes = [];
 
+  bool _smartExclude = false;
+  final List<SmartPoint> _smartPoints = [];
+
+  double _depthStrength = 0.6;
+  Offset? _depthFocus;
+
   Tool get tool => _tool;
   SelectShape get shape => _shape;
   SelectionMode get mode => _mode;
@@ -239,6 +283,21 @@ class ToolController extends ChangeNotifier {
   /// Touch: the next tap on the canvas chooses the clone source.
   bool get pickingSource => _pickingSource;
 
+  /// Smart selection: new clicks mark what must stay out.
+  bool get smartExclude => _smartExclude;
+
+  /// Every click of the current smart selection session.
+  List<SmartPoint> get smartPoints => List.unmodifiable(_smartPoints);
+
+  /// Document revision when the smart selection was last computed.
+  int? smartRevision;
+
+  /// Depth blur strength, 0..1.
+  double get depthStrength => _depthStrength;
+
+  /// What stays in focus (document pixels); null = nearest subject.
+  Offset? get depthFocus => _depthFocus;
+
   /// Strokes waiting for "Borrar" with the magic eraser.
   List<MagicStroke> get magicStrokes => List.unmodifiable(_magicStrokes);
 
@@ -251,7 +310,32 @@ class ToolController extends ChangeNotifier {
     _ => _brush,
   };
 
-  set tool(Tool t) => _set(() => _tool = t);
+  set tool(Tool t) => _set(() {
+    if (t == _tool) return;
+    _tool = t;
+    _smartPoints.clear();
+    smartRevision = null;
+    _depthFocus = null;
+  });
+  set smartExclude(bool v) => _set(() => _smartExclude = v);
+  set depthStrength(double v) => _set(() => _depthStrength = v.clamp(0.0, 1.0));
+  set depthFocus(Offset? p) => _set(() => _depthFocus = p);
+
+  void addSmartPoint(SmartPoint p) => _set(() => _smartPoints.add(p));
+
+  void removeLastSmartPoint() {
+    if (_smartPoints.isEmpty) return;
+    _set(_smartPoints.removeLast);
+  }
+
+  void clearSmartPoints() {
+    if (_smartPoints.isEmpty && smartRevision == null) return;
+    _set(() {
+      _smartPoints.clear();
+      smartRevision = null;
+    });
+  }
+
   set shape(SelectShape s) => _set(() => _shape = s);
   set mode(SelectionMode m) => _set(() => _mode = m);
   set tolerance(int t) => _set(() => _tolerance = t.clamp(0, 255));
@@ -305,6 +389,9 @@ class ToolController extends ChangeNotifier {
     _sourceOffset = null;
     _pickingSource = false;
     _magicStrokes.clear();
+    _smartPoints.clear();
+    smartRevision = null;
+    _depthFocus = null;
   });
 
   /// `[` / `]` shortcuts.

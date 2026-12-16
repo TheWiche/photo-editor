@@ -1,11 +1,13 @@
 //! Public contract between Flutter (UI) and Rust (engine). Changing a signature
 //! requires re-running `flutter_rust_bridge_codegen generate`.
 
+use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::engine::document::Document;
 use crate::engine::raster::Raster;
-use crate::engine::{background, model};
+use crate::engine::{ai, background, depth, model, project, segment, upscale};
 use crate::frb_generated::StreamSink;
 use anyhow::Result;
 use flutter_rust_bridge::frb;
@@ -191,14 +193,63 @@ pub struct PreviewImage {
 #[frb(opaque)]
 pub struct Editor {
     doc: Document,
+    /// Smart selection: encoder output of the visible image.
+    segment: Option<segment::Embedding>,
+    /// Depth of a layer's pixels (keyed by layer id and pixel allocation).
+    depth: Option<DepthCache>,
+    /// A `depth_blur` preview is pending.
+    depth_preview: bool,
+}
+
+struct DepthCache {
+    layer: u32,
+    pixels: Arc<Raster>,
+    map: depth::DepthMap,
+}
+
+impl Editor {
+    #[cfg(test)]
+    #[frb(ignore)]
+    pub(crate) fn doc(&self) -> &Document {
+        &self.doc
+    }
+
+    fn new(doc: Document) -> Editor {
+        Editor {
+            doc,
+            segment: None,
+            depth: None,
+            depth_preview: false,
+        }
+    }
+
+    /// Depth of the given layer pixels, computed once.
+    fn depth_of(
+        &mut self,
+        id: u32,
+        pixels: &Arc<Raster>,
+        model_path: &str,
+    ) -> Result<depth::DepthMap> {
+        if let Some(c) = &self.depth {
+            if c.layer == id && Arc::ptr_eq(&c.pixels, pixels) {
+                return Ok(c.map.clone());
+            }
+        }
+        self.depth = None;
+        let map = depth::estimate(pixels, Path::new(model_path))?;
+        self.depth = Some(DepthCache {
+            layer: id,
+            pixels: pixels.clone(),
+            map: map.clone(),
+        });
+        Ok(map)
+    }
 }
 
 impl Editor {
     /// Decodes PNG, JPEG or WebP bytes (honouring EXIF orientation).
     pub fn open(bytes: Vec<u8>, name: String) -> Result<Editor> {
-        Ok(Editor {
-            doc: Document::open(&bytes, name)?,
-        })
+        Ok(Editor::new(Document::open(&bytes, name)?))
     }
 
     #[frb(sync)]
@@ -444,9 +495,7 @@ impl Editor {
     }
 
     pub fn open_project(bytes: Vec<u8>) -> Result<Editor> {
-        Ok(Editor {
-            doc: Document::open_project(&bytes)?,
-        })
+        Ok(Editor::new(Document::open_project(&bytes)?))
     }
 
     /// Small PNG of the composite for project lists.
@@ -473,13 +522,29 @@ impl Editor {
     /// visible image and replaces the current selection with it. The UI sends every point of the
     /// session on each call. `model_path` is `ai_model_path(AiKind::Segment, ..)`.
     pub fn smart_select(&mut self, points: Vec<SmartPoint>, model_path: String) -> Result<()> {
-        todo!()
+        let (w, h) = self.doc.size();
+        let rgba = self.doc.render_stretched(1024, 1024)?;
+        let rgb = segment::to_rgb(&rgba);
+        drop(rgba);
+        let mask = segment::select(
+            &rgb,
+            &mut self.segment,
+            &points,
+            w,
+            h,
+            Path::new(&model_path),
+        )?;
+        self.doc.set_selection_mask(mask);
+        Ok(())
     }
 
     /// Upscales the whole document (canvas and every layer) by `factor` (2 or 4) as one undo
     /// step. Fails with a readable message when the result would exceed the size limits.
     pub fn upscale(&mut self, factor: u32, model_path: String) -> Result<()> {
-        todo!()
+        ai::begin_long();
+        let result = self.upscale_inner(factor, &model_path);
+        ai::set_progress(1.0);
+        result
     }
 
     /// Portrait mode on the active image layer: blurs according to the depth distance from
@@ -493,19 +558,104 @@ impl Editor {
         commit: bool,
         model_path: String,
     ) -> Result<()> {
-        todo!()
+        let (id, _) = self.doc.active_image_pixels()?;
+        if !strength.is_finite() || focus.is_some_and(|p| !(p.x.is_finite() && p.y.is_finite())) {
+            anyhow::bail!("valor no válido para el desenfoque");
+        }
+        // The source is the layer as it was before the preview.
+        let source = self.doc.reference_pixels(id)?;
+        let map = self.depth_of(id, &source, &model_path)?;
+        let focus = match focus {
+            Some(p) => {
+                let (x, y, scale) = self.doc.layer_placement(id)?;
+                Some(((p.x - x as f32) / scale, (p.y - y as f32) / scale))
+            }
+            None => None,
+        };
+        let result = if strength <= 0.0 {
+            source.clone()
+        } else {
+            Arc::new(depth::blur(&source, &map, strength, focus)?)
+        };
+        self.doc.set_pixels_continuous(id, result, commit)?;
+        self.depth_preview = !commit;
+        Ok(())
     }
 
     /// Drops an uncommitted `depth_blur` preview. No-op when there is none.
     pub fn cancel_depth_blur(&mut self) -> Result<()> {
-        todo!()
+        if std::mem::take(&mut self.depth_preview) {
+            self.doc.cancel_pending();
+        }
+        Ok(())
     }
 
     /// Adds the depth map of the active image layer as a new greyscale layer (white = near).
     pub fn add_depth_layer(&mut self, model_path: String) -> Result<()> {
-        todo!()
+        let (id, pixels) = self.doc.active_image_pixels()?;
+        let map = self.depth_of(id, &pixels, &model_path)?;
+        let raster = depth::depth_raster(&map, pixels.width, pixels.height);
+        self.doc
+            .add_layer_over(id, raster, "Profundidad".to_string())
+    }
+
+    fn upscale_inner(&mut self, factor: u32, model_path: &str) -> Result<()> {
+        if factor != 2 && factor != 4 {
+            anyhow::bail!("solo se puede ampliar x2 o x4");
+        }
+        let model_path = Path::new(model_path);
+        if !model_path.is_file() {
+            anyhow::bail!("no se encuentra el modelo de ampliación; descárgalo de nuevo");
+        }
+        let (w, h) = self.doc.size();
+        let layers = self.doc.image_layers();
+        let f = factor as u64;
+        let too_big = |w: u32, h: u32| {
+            let (w, h) = (w as u64 * f, h as u64 * f);
+            w > project::MAX_DIM as u64 || h > project::MAX_DIM as u64 || w * h > UPSCALE_MAX_PIXELS
+        };
+        let total_bytes: u64 = layers
+            .iter()
+            .map(|(_, p)| p.width as u64 * p.height as u64 * 4 * f * f)
+            .sum();
+        if too_big(w, h)
+            || layers.iter().any(|(_, p)| too_big(p.width, p.height))
+            || total_bytes > project::MAX_TOTAL_BYTES
+        {
+            if factor == 4 {
+                anyhow::bail!(
+                    "la imagen ampliada x4 sería demasiado grande; recórtala o prueba con x2"
+                );
+            }
+            anyhow::bail!("la imagen ampliada x2 sería demasiado grande; recórtala primero");
+        }
+        let total: usize = layers
+            .iter()
+            .map(|(_, p)| upscale::tiles(p.width, p.height))
+            .sum::<usize>()
+            .max(1);
+        let mut done = 0usize;
+        let mut new = HashMap::new();
+        for (id, pixels) in &layers {
+            let mut tick = || {
+                ai::check_cancel()?;
+                ai::set_progress(done as f32 / total as f32);
+                done += 1;
+                Ok(())
+            };
+            let big = upscale::upscale(pixels, factor, model_path, &mut tick)?;
+            new.insert(*id, Arc::new(big));
+        }
+        ai::check_cancel()?;
+        self.doc.apply_upscale(factor, &new)
     }
 }
+
+/// Largest upscaled canvas or layer, in pixels (phones have less memory).
+#[cfg(target_os = "android")]
+const UPSCALE_MAX_PIXELS: u64 = 64 << 20;
+#[cfg(not(target_os = "android"))]
+const UPSCALE_MAX_PIXELS: u64 = project::MAX_PIXELS;
 
 pub struct ModelInfo {
     pub name: String,
@@ -522,7 +672,7 @@ fn model_info(spec: &model::ModelSpec) -> ModelInfo {
     ModelInfo {
         name: spec.name.to_string(),
         license: spec.license.to_string(),
-        size_bytes: spec.size,
+        size_bytes: spec.size(),
     }
 }
 
@@ -543,6 +693,7 @@ fn download_model(
 }
 
 /// Every downloadable model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiKind {
     Background,
     Eraser,
@@ -553,6 +704,7 @@ pub enum AiKind {
 
 /// A click for the smart selection, in document coordinates. `include: false` marks a part that
 /// must stay out of the selection.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SmartPoint {
     pub x: f32,
     pub y: f32,
@@ -562,14 +714,24 @@ pub struct SmartPoint {
 /// Name, licence and total download size (all files of the model).
 #[frb(sync)]
 pub fn ai_model(kind: AiKind) -> ModelInfo {
-    todo!()
+    model_info(spec(kind))
+}
+
+fn spec(kind: AiKind) -> &'static model::ModelSpec {
+    match kind {
+        AiKind::Background => &model::BACKGROUND,
+        AiKind::Eraser => &model::ERASER,
+        AiKind::Segment => &model::SEGMENT,
+        AiKind::Upscale => &model::UPSCALE,
+        AiKind::Depth => &model::DEPTH,
+    }
 }
 
 /// Path of the installed model inside `dir` (its main file when it has several), or `None`
 /// when it is missing or incomplete.
 #[frb(sync)]
 pub fn ai_model_path(kind: AiKind, dir: String) -> Option<String> {
-    todo!()
+    model_path(spec(kind), &dir)
 }
 
 /// Downloads the model once into `dir`, reporting progress over all its files.
@@ -578,22 +740,22 @@ pub fn download_ai_model(
     dir: String,
     progress: StreamSink<DownloadProgress>,
 ) -> Result<()> {
-    todo!()
+    download_model(spec(kind), &dir, progress)
 }
 
 pub fn delete_ai_model(kind: AiKind, dir: String) -> Result<()> {
-    todo!()
+    model::delete(spec(kind), Path::new(&dir))
 }
 
 /// Progress (0..1) of the running long AI operation (upscale), readable while it runs.
 #[frb(sync)]
 pub fn ai_progress() -> f32 {
-    todo!()
+    ai::progress()
 }
 
 /// Asks the running long AI operation to stop. It then returns an error and leaves the
 /// document unchanged.
 #[frb(sync)]
 pub fn ai_cancel() {
-    todo!()
+    ai::request_cancel()
 }

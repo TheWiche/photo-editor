@@ -47,7 +47,11 @@ class ToolOptionsBar extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        Icon(toolIcons[tool], size: 18, color: AppColors.accent),
+                        Icon(
+                          toolIcons[tool],
+                          size: 18,
+                          color: AppColors.accent,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           info.label,
@@ -101,6 +105,10 @@ class ToolOptionsBar extends StatelessWidget {
         return _effectOptions(context);
       case Tool.magic:
         return _magicOptions(context);
+      case Tool.smart:
+        return _smartOptions(context);
+      case Tool.depth:
+        return _depthOptions(context);
       case Tool.text:
         return [
           FilledButton.tonalIcon(
@@ -214,7 +222,11 @@ class ToolOptionsBar extends StatelessWidget {
       ],
       const SizedBox(width: 8),
       const SizedBox(height: 24, child: VerticalDivider(width: 1)),
-      action(k('Seleccionar todo', 'Ctrl+A'), Icons.select_all, controller.selectAll),
+      action(
+        k('Seleccionar todo', 'Ctrl+A'),
+        Icons.select_all,
+        controller.selectAll,
+      ),
       action(
         k('Invertir selección', 'Ctrl+Mayús+I'),
         Icons.flip_to_back,
@@ -384,6 +396,114 @@ class ToolOptionsBar extends StatelessWidget {
     ];
   }
 
+  Widget _working(String key, String label) => Row(
+    key: ValueKey(key),
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const SizedBox(
+        width: 16,
+        height: 16,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+      const SizedBox(width: 8),
+      Text(label),
+    ],
+  );
+
+  List<Widget> _smartOptions(BuildContext context) {
+    final n = tools.smartPoints.length;
+    final muted = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: AppColors.textMuted);
+    return [
+      SegmentedButton<bool>(
+        key: const ValueKey('smart-mode'),
+        showSelectedIcon: false,
+        segments: [
+          const ButtonSegment(
+            value: false,
+            label: Text('Incluir'),
+            icon: Icon(Icons.add_circle_outline, size: 18),
+            tooltip: 'Los clics añaden partes del objeto',
+          ),
+          ButtonSegment(
+            value: true,
+            label: const Text('Quitar'),
+            icon: const Icon(Icons.remove_circle_outline, size: 18),
+            tooltip: context.isDesktop
+                ? 'Los clics marcan lo que debe quedar fuera (o Mayús+clic)'
+                : 'Los toques marcan lo que debe quedar fuera',
+          ),
+        ],
+        selected: {tools.smartExclude},
+        onSelectionChanged: (v) => tools.smartExclude = v.first,
+      ),
+      const SizedBox(width: 10),
+      if (controller.smartSelecting)
+        _working('smart-working', 'Buscando el objeto…')
+      else
+        Text(
+          n == 0 ? 'Sin puntos' : (n == 1 ? '1 punto' : '$n puntos'),
+          key: const ValueKey('smart-count'),
+          style: muted,
+        ),
+      const SizedBox(width: 8),
+      TextButton.icon(
+        key: const ValueKey('smart-reset'),
+        onPressed: n == 0 || controller.smartSelecting
+            ? null
+            : () {
+                tools.clearSmartPoints();
+                controller.deselect();
+              },
+        icon: const Icon(Icons.refresh, size: 18),
+        label: const Text('Empezar de nuevo'),
+      ),
+    ];
+  }
+
+  List<Widget> _depthOptions(BuildContext context) {
+    final actions = AppScope.of(context).actions;
+    final preview = controller.depthPreviewActive;
+    return [
+      FilledButton.icon(
+        key: const ValueKey('depth-apply'),
+        onPressed: preview ? actions.depthApply : null,
+        icon: const Icon(Icons.check, size: 18),
+        label: const Text('Aplicar'),
+      ),
+      const SizedBox(width: 6),
+      TextButton(
+        key: const ValueKey('depth-cancel'),
+        onPressed: preview ? controller.cancelDepthBlur : null,
+        child: const Text('Cancelar'),
+      ),
+      const SizedBox(width: 10),
+      Text('Intensidad ${(tools.depthStrength * 100).round()} %'),
+      SizedBox(
+        width: 120,
+        child: Slider(
+          key: const ValueKey('depth-strength'),
+          value: tools.depthStrength,
+          min: 0.05,
+          max: 1,
+          onChanged: (v) => tools.depthStrength = v,
+          onChangeEnd: (_) => actions.depthPreview(),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Tooltip(
+        message: 'Añade una capa en grises: blanco = cerca, negro = lejos',
+        child: OutlinedButton.icon(
+          key: const ValueKey('depth-layer'),
+          onPressed: actions.addDepthLayer,
+          icon: const Icon(Icons.layers_outlined, size: 18),
+          label: const Text('Mapa de profundidad'),
+        ),
+      ),
+    ];
+  }
+
   List<Widget> _magicOptions(BuildContext context) {
     final actions = AppScope.of(context).actions;
     final n = tools.magicStrokes.length;
@@ -391,9 +511,9 @@ class ToolOptionsBar extends StatelessWidget {
       Text(
         n == 0 ? 'Sin marcar' : (n == 1 ? '1 trazo' : '$n trazos'),
         key: const ValueKey('magic-count'),
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: AppColors.textMuted,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
       ),
       const SizedBox(width: 8),
       FilledButton.icon(

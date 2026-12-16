@@ -5,6 +5,7 @@ import '../editor/editor_controller.dart';
 import '../editor/tools.dart';
 import '../engine/engine.dart';
 import 'adjustments_panel.dart';
+import 'ai_tools.dart';
 import 'app_scope.dart';
 import 'canvas_view.dart';
 import 'crop.dart';
@@ -155,6 +156,17 @@ class _EditorScreenState extends State<EditorScreen> {
                     tools: tools,
                     crop: crop,
                     onTextRequest: _onTextRequest,
+                    onSmartTap: (at, {required exclude}) => runSmartSelectTap(
+                      context,
+                      c,
+                      tools,
+                      at,
+                      exclude: exclude,
+                    ),
+                    onDepthFocus: (at) {
+                      tools.depthFocus = Offset(at.x, at.y);
+                      AppScope.of(context).actions.depthPreview();
+                    },
                   ),
                 ),
               ),
@@ -242,6 +254,13 @@ class _EditorScreenState extends State<EditorScreen> {
         'Quitar fondo',
         'Quitar el fondo de la capa seleccionada',
         actions.removeBackground,
+        accent: true,
+      ),
+      _Tool(
+        Icons.zoom_out_map,
+        'Ampliar',
+        'Ampliar la imagen ×2 o ×4 con IA',
+        actions.upscale,
         accent: true,
       ),
     ];
@@ -466,7 +485,7 @@ class _EditorScreenState extends State<EditorScreen> {
                   _Tool(
                     Icons.more_horiz,
                     'Más',
-                    'Girar, voltear y quitar fondo',
+                    'Girar, voltear, quitar fondo y ampliar',
                     () => _openSheet(
                       _ActionList(tools: _imageActions(c).sublist(1)),
                     ),
@@ -503,7 +522,7 @@ class _EditorScreenState extends State<EditorScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-              child,
+              Flexible(child: SingleChildScrollView(child: child)),
             ],
           ),
         ),
@@ -911,7 +930,11 @@ class _ToolGrid extends StatelessWidget {
                         color: t.selected ? AppColors.accent : AppColors.text,
                       ),
                       const SizedBox(height: 6),
-                      Text(t.label, style: text.labelMedium),
+                      Text(
+                        t.label,
+                        style: text.labelMedium,
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),

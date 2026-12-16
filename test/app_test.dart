@@ -34,7 +34,9 @@ void main() {
     expect(find.text('Abrir foto'), findsOneWidget);
   });
 
-  testWidgets('a file the engine cannot read shows a readable error', (t) async {
+  testWidgets('a file the engine cannot read shows a readable error', (
+    t,
+  ) async {
     final services = FakeServices()
       ..picks.add(PickedImage(name: 'roto.png', bytes: Uint8List(0)));
     await pumpApp(t, services: services);
@@ -46,7 +48,9 @@ void main() {
     expect(find.text('Abrir foto'), findsOneWidget);
   });
 
-  testWidgets('keyboard shortcuts: Ctrl+O, Ctrl+Z, Ctrl+Shift+Z, Ctrl+E', (t) async {
+  testWidgets('keyboard shortcuts: Ctrl+O, Ctrl+Z, Ctrl+Shift+Z, Ctrl+E', (
+    t,
+  ) async {
     final (engine, services) = await pumpApp(t);
     await ctrl(t, LogicalKeyboardKey.keyO);
     expect(engine.docs, hasLength(1));
@@ -74,7 +78,10 @@ void main() {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     IconButton button(String tip) => t.widget<IconButton>(
-      find.ancestor(of: find.byIcon(tip == 'u' ? Icons.undo : Icons.redo), matching: find.byType(IconButton)),
+      find.ancestor(
+        of: find.byIcon(tip == 'u' ? Icons.undo : Icons.redo),
+        matching: find.byType(IconButton),
+      ),
     );
     expect(button('u').onPressed, isNull);
     await t.tap(find.byTooltip('Voltear horizontalmente (espejo)'));
@@ -87,39 +94,45 @@ void main() {
     expect(button('r').onPressed, isNotNull);
   });
 
-  testWidgets('slider drag sends live updates, one commit, one render at a time', (t) async {
-    final engine = FakeEngine(opDelay: const Duration(milliseconds: 12));
-    await pumpApp(t, engine: engine);
-    await openPhoto(t);
-    await settle(t);
-    final doc = engine.doc;
-    final rendersBefore = doc.renders;
+  testWidgets(
+    'slider drag sends live updates, one commit, one render at a time',
+    (t) async {
+      final engine = FakeEngine(opDelay: const Duration(milliseconds: 12));
+      await pumpApp(t, engine: engine);
+      await openPhoto(t);
+      await settle(t);
+      final doc = engine.doc;
+      final rendersBefore = doc.renders;
 
-    final slider = sliderOf('Brillo');
-    final gesture = await t.startGesture(t.getCenter(slider));
-    for (var i = 0; i < 20; i++) {
-      await gesture.moveBy(const Offset(4, 0));
-      await t.pump(const Duration(milliseconds: 4));
-    }
-    await gesture.up();
-    await settle(t);
+      final slider = sliderOf('Brillo');
+      final gesture = await t.startGesture(t.getCenter(slider));
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(4, 0));
+        await t.pump(const Duration(milliseconds: 4));
+      }
+      await gesture.up();
+      await settle(t);
 
-    final live = doc.adjustmentCalls.where((c) => !c.$2).toList();
-    final commits = doc.adjustmentCalls.where((c) => c.$2).toList();
-    expect(live, isNotEmpty);
-    expect(live.length, lessThan(20), reason: 'drag updates are coalesced');
-    expect(commits, hasLength(1));
-    expect(commits.single.$1.brightness, greaterThan(0));
-    expect(doc.maxInFlight, 1, reason: 'never more than one engine call');
-    expect(doc.renders - rendersBefore, lessThanOrEqualTo(live.length + 1));
-    expect(doc.layers.single.adjustments.brightness, commits.single.$1.brightness);
-    // One undo step for the whole drag.
-    expect(doc.info().canUndo, isTrue);
-    await t.tap(find.byTooltip('Deshacer (Ctrl+Z)'));
-    await settle(t);
-    expect(doc.layers.single.adjustments.brightness, 0);
-    expect(doc.info().canUndo, isFalse);
-  });
+      final live = doc.adjustmentCalls.where((c) => !c.$2).toList();
+      final commits = doc.adjustmentCalls.where((c) => c.$2).toList();
+      expect(live, isNotEmpty);
+      expect(live.length, lessThan(20), reason: 'drag updates are coalesced');
+      expect(commits, hasLength(1));
+      expect(commits.single.$1.brightness, greaterThan(0));
+      expect(doc.maxInFlight, 1, reason: 'never more than one engine call');
+      expect(doc.renders - rendersBefore, lessThanOrEqualTo(live.length + 1));
+      expect(
+        doc.layers.single.adjustments.brightness,
+        commits.single.$1.brightness,
+      );
+      // One undo step for the whole drag.
+      expect(doc.info().canUndo, isTrue);
+      await t.tap(find.byTooltip('Deshacer (Ctrl+Z)'));
+      await settle(t);
+      expect(doc.layers.single.adjustments.brightness, 0);
+      expect(doc.info().canUndo, isFalse);
+    },
+  );
 
   testWidgets('tone curve: tapping adds a point and commits', (t) async {
     final (engine, _) = await pumpApp(t);
@@ -159,14 +172,18 @@ void main() {
     expect(calls.last.$1.curve.last.y, lessThan(1));
   });
 
-  testWidgets('layers: add, duplicate, visibility, blend, opacity, delete', (t) async {
+  testWidgets('layers: add, duplicate, visibility, blend, opacity, delete', (
+    t,
+  ) async {
     final services = FakeServices();
     final (engine, _) = await pumpApp(t, services: services);
     await openPhoto(t);
     await t.tap(find.text('Capas'));
     await t.pumpAndSettle();
 
-    services.picks.add(PickedImage(name: 'logo.png', bytes: Uint8List.fromList([1])));
+    services.picks.add(
+      PickedImage(name: 'logo.png', bytes: Uint8List.fromList([1])),
+    );
     await t.tap(find.byTooltip('Añadir imagen como capa'));
     await t.pumpAndSettle();
     expect(find.text('logo.png'), findsOneWidget);
@@ -195,15 +212,20 @@ void main() {
     expect(engine.doc.layers.last.opacity, lessThan(1));
 
     // Select the bottom layer and delete it.
-    await t.tap(find.descendant(
-      of: find.byType(ReorderableListView),
-      matching: find.text('foto.jpg'),
-    ));
+    await t.tap(
+      find.descendant(
+        of: find.byType(ReorderableListView),
+        matching: find.text('foto.jpg'),
+      ),
+    );
     await t.pumpAndSettle();
     expect(engine.doc.active, 1);
     await t.tap(find.byTooltip('Eliminar capa'));
     await t.pumpAndSettle();
-    expect(engine.doc.layers.map((l) => l.name), ['logo.png', 'logo.png copia']);
+    expect(engine.doc.layers.map((l) => l.name), [
+      'logo.png',
+      'logo.png copia',
+    ]);
   });
 
   testWidgets('crop with the 1:1 preset', (t) async {
@@ -225,13 +247,18 @@ void main() {
     expect(find.text('800 × 800 px'), findsOneWidget); // title bar
   });
 
-  testWidgets('crop frame can be dragged from a corner, Escape cancels', (t) async {
+  testWidgets('crop frame can be dragged from a corner, Escape cancels', (
+    t,
+  ) async {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     await t.tap(find.byTooltip('Recortar la imagen'));
     await t.pumpAndSettle();
     final image = t.getRect(find.byKey(const ValueKey('canvas-image')));
-    await t.dragFrom(image.bottomRight - const Offset(2, 2), Offset(-image.width / 2, 0));
+    await t.dragFrom(
+      image.bottomRight - const Offset(2, 2),
+      Offset(-image.width / 2, 0),
+    );
     await t.pumpAndSettle();
     expect(find.text('600 × 800 px'), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -280,7 +307,9 @@ void main() {
     expect(find.text('Descargando modelo…'), findsOneWidget);
 
     final total = BigInt.from(44 * 1024 * 1024);
-    engine.download!.add(DownloadProgress(received: total ~/ BigInt.two, total: total));
+    engine.download!.add(
+      DownloadProgress(received: total ~/ BigInt.two, total: total),
+    );
     await t.pump();
     expect(find.textContaining('50 %'), findsOneWidget);
 
@@ -288,14 +317,20 @@ void main() {
     await engine.download!.close();
     await t.pumpAndSettle();
 
-    expect(engine.doc.calls, contains('removeBackground:/soporte/models/modelo.onnx'));
+    expect(
+      engine.doc.calls,
+      contains('removeBackground:/soporte/models/modelo.onnx'),
+    );
     expect(find.textContaining('Fondo eliminado'), findsOneWidget);
 
     // Second time: no prompt, straight to work.
     await t.tap(find.byTooltip('Quitar el fondo de la capa seleccionada'));
     await t.pumpAndSettle();
     expect(engine.downloads, 1);
-    expect(engine.doc.calls.where((c) => c.startsWith('removeBackground')), hasLength(2));
+    expect(
+      engine.doc.calls.where((c) => c.startsWith('removeBackground')),
+      hasLength(2),
+    );
   });
 
   testWidgets('download errors are readable and can be retried', (t) async {
@@ -314,7 +349,10 @@ void main() {
     expect(engine.downloads, 2);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
-    expect(engine.doc.calls.where((c) => c.startsWith('removeBackground')), isEmpty);
+    expect(
+      engine.doc.calls.where((c) => c.startsWith('removeBackground')),
+      isEmpty,
+    );
   });
 
   testWidgets('engine errors are shown in plain words', (t) async {
@@ -323,7 +361,10 @@ void main() {
     engine.doc.failNext = ('rotate90', AnyhowException('memoria insuficiente'));
     await t.tap(find.byTooltip('Girar 90° a la izquierda'));
     await t.pumpAndSettle();
-    expect(find.text('No se pudo girar la imagen: memoria insuficiente'), findsOneWidget);
+    expect(
+      find.text('No se pudo girar la imagen: memoria insuficiente'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('first-run tips appear once', (t) async {
@@ -339,7 +380,11 @@ void main() {
   });
 
   testWidgets('phone layout uses a bottom bar and sheets', (t) async {
-    final (engine, _) = await pumpApp(t, size: phone, platform: TargetPlatform.android);
+    final (engine, _) = await pumpApp(
+      t,
+      size: phone,
+      platform: TargetPlatform.android,
+    );
     await openPhoto(t);
     expect(find.byTooltip('Elegir herramienta'), findsOneWidget);
     for (final label in ['Ajustes', 'Capas', 'Recortar', 'Más']) {
@@ -354,8 +399,10 @@ void main() {
     await t.pumpAndSettle();
     expect(engine.doc.layers, hasLength(2));
     // The photo stays visible above the docked panel.
-    expect(t.getRect(find.byKey(const ValueKey('canvas-image'))).bottom,
-        lessThan(t.getRect(find.byTooltip('Cerrar panel')).top));
+    expect(
+      t.getRect(find.byKey(const ValueKey('canvas-image'))).bottom,
+      lessThan(t.getRect(find.byTooltip('Cerrar panel')).top),
+    );
 
     await t.tap(find.text('Ajustes'));
     await t.pumpAndSettle();
@@ -367,7 +414,10 @@ void main() {
 
     await t.tap(find.text('Más'));
     await t.pumpAndSettle();
-    expect(find.text('Quitar el fondo de la capa seleccionada'), findsOneWidget);
+    expect(
+      find.text('Quitar el fondo de la capa seleccionada'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Girar 90° a la derecha'));
     await t.pumpAndSettle();
     expect(engine.doc.calls, contains('rotate90:true'));

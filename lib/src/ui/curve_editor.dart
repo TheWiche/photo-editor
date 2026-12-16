@@ -48,7 +48,8 @@ class _CurveEditorState extends State<CurveEditor> {
     return sorted;
   }
 
-  Rect _area(Size s) => Rect.fromLTWH(_pad, _pad, s.width - 2 * _pad, s.height - 2 * _pad);
+  Rect _area(Size s) =>
+      Rect.fromLTWH(_pad, _pad, s.width - 2 * _pad, s.height - 2 * _pad);
 
   Offset _toLocal(CurvePoint p, Rect a) =>
       Offset(a.left + p.x * a.width, a.bottom - p.y * a.height);
@@ -97,7 +98,8 @@ class _CurveEditorState extends State<CurveEditor> {
   }
 
   void _emit({required bool commit}) {
-    final isIdentity = _points.length == 2 &&
+    final isIdentity =
+        _points.length == 2 &&
         _points[0] == identityCurve[0] &&
         _points[1] == identityCurve[1];
     widget.onChanged(

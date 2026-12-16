@@ -24,6 +24,14 @@ abstract interface class AppActions {
   /// Magic eraser over the pending strokes, or over the selection when there
   /// are none or [selectionOnly] is set.
   Future<void> magicErase({bool selectionOnly = false});
+
+  /// Enlarges the image ×2 or ×4 with AI.
+  Future<void> upscale();
+
+  /// Depth blur: preview with the current strength and focus.
+  Future<void> depthPreview();
+  Future<void> depthApply();
+  Future<void> addDepthLayer();
 }
 
 class AppScope extends InheritedWidget {

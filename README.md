@@ -19,6 +19,15 @@ y ZIP para Windows 10/11 de 64 bits.
 - Retoque: tampón de clonar, pincel corrector, difuminar y pixelar.
 - Niveles con histograma y HSL por color.
 - Borrador mágico con LaMa (Apache-2.0), ~200 MB, descarga única.
+- Selección inteligente (W) con SAM 2.1 tiny (Apache-2.0, ~155 MB): un clic sobre un objeto
+  lo selecciona; con «Quitar» o Mayús+clic marcas lo que debe quedar fuera.
+- Ampliar la imagen ×2 o ×4 con Real-ESRGAN (BSD-3-Clause, ~5 MB), hasta 128 megapíxeles, con
+  progreso y botón de cancelar. En un teléfono puede tardar varios minutos.
+- Desenfoque de fondo (F) con Depth Anything V2 Small (Apache-2.0, ~99 MB): el sujeto queda
+  nítido (o lo que toques), eliges la intensidad y ves una vista previa antes de aplicar;
+  también puede añadir el mapa de profundidad como capa.
+- Los modelos de estas funciones se descargan una sola vez, solo si aceptas, y se gestionan
+  en «Modelos de IA».
 - Proyectos guardados, autoguardado y recuperación.
 - Exportar a PNG, JPG y WebP (sin pérdida).
 - Quitar fondo con ISNet general-use (Apache-2.0) sobre ONNX Runtime. El modelo (~170 MB) se

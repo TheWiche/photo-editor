@@ -773,6 +773,136 @@ impl Document {
         })
     }
 
+    /// Pixels of an image layer as they were before the current uncommitted change (the
+    /// stable source for previews).
+    pub fn reference_pixels(&self, id: u32) -> Result<Arc<Raster>> {
+        let l = self.reference_layer(id)?;
+        if l.kind != LayerKind::Image {
+            bail!("la capa activa es de texto; rasterízala o elige otra capa");
+        }
+        Ok(l.pixels)
+    }
+
+    /// Replaces the pixels of an image layer (same size) as a continuous edit: `commit =
+    /// false` previews without history, `commit = true` records one step.
+    pub fn set_pixels_continuous(
+        &mut self,
+        id: u32,
+        pixels: Arc<Raster>,
+        commit: bool,
+    ) -> Result<()> {
+        self.edit_continuous(commit, |s| {
+            let l = s.layer_mut(id)?;
+            if pixels.width != l.pixels.width || pixels.height != l.pixels.height {
+                bail!("los píxeles nuevos deben tener el tamaño de la capa");
+            }
+            l.pixels = pixels;
+            Ok(())
+        })
+    }
+
+    /// Drops an uncommitted change, going back to the state before it.
+    pub fn cancel_pending(&mut self) {
+        if let Some(before) = self.pending.take() {
+            if !before.same(&self.state) {
+                self.state = before;
+                self.bump();
+                self.fix_selection();
+            }
+        }
+    }
+
+    /// Placement `(x, y, scale)` of a layer on the canvas.
+    pub fn layer_placement(&self, id: u32) -> Result<(i32, i32, f32)> {
+        let l = self.state.layer(id)?;
+        Ok((l.x, l.y, l.scale))
+    }
+
+    /// New image layer right above `over`, with its placement, and activates it.
+    pub fn add_layer_over(&mut self, over: u32, raster: Raster, name: String) -> Result<()> {
+        let id = self.alloc_id();
+        self.edit(|s| {
+            let i = s.index_of(over)?;
+            let base = &s.layers[i];
+            let mut layer = image_layer(id, name, Arc::new(raster), base.x, base.y);
+            layer.scale = base.scale;
+            s.layers.insert(i + 1, layer);
+            s.active = id;
+            Ok(())
+        })
+    }
+
+    /// Image layers (id and pixels), bottom first.
+    pub fn image_layers(&self) -> Vec<(u32, Arc<Raster>)> {
+        self.state
+            .layers
+            .iter()
+            .filter(|l| l.kind == LayerKind::Image)
+            .map(|l| (l.id, l.pixels.clone()))
+            .collect()
+    }
+
+    /// Enlarges the whole document by `factor`: the canvas, layer positions, the image layers
+    /// (`pixels` holds their new pixels by id, `factor` times larger) and text (re-rendered at
+    /// the new size; scaled instead when that is not possible). One undo step.
+    pub fn apply_upscale(&mut self, factor: u32, pixels: &HashMap<u32, Arc<Raster>>) -> Result<()> {
+        let f = factor as f64;
+        self.edit(|s| {
+            s.width *= factor;
+            s.height *= factor;
+            for l in &mut s.layers {
+                if l.kind == LayerKind::Image {
+                    let px = pixels
+                        .get(&l.id)
+                        .ok_or_else(|| anyhow!("el documento cambió durante la ampliación"))?;
+                    if px.width != l.pixels.width * factor || px.height != l.pixels.height * factor
+                    {
+                        bail!("el documento cambió durante la ampliación");
+                    }
+                    l.pixels = px.clone();
+                    l.x = to_i32(l.x as f64 * f);
+                    l.y = to_i32(l.y as f64 * f);
+                } else {
+                    let (cx, cy) = l.centre();
+                    let bigger = l.text.as_ref().and_then(|t| {
+                        let mut t = t.clone();
+                        t.size *= factor as f32;
+                        let t = text::sanitize(&t).ok()?;
+                        (t.size == l.text.as_ref()?.size * factor as f32).then_some(())?;
+                        Some((text::render(&t).ok()?, t))
+                    });
+                    match bigger {
+                        Some((raster, spec)) => {
+                            l.pixels = Arc::new(raster);
+                            l.text = Some(spec);
+                        }
+                        None => l.scale = (l.scale * factor as f32).min(MAX_SCALE),
+                    }
+                    l.set_centre(cx * f, cy * f);
+                }
+            }
+            Ok(())
+        })?;
+        self.selection = None;
+        Ok(())
+    }
+
+    /// Canvas size.
+    pub fn size(&self) -> (u32, u32) {
+        (self.state.width, self.state.height)
+    }
+
+    /// Composite stretched to exactly `w` x `h` (straight RGBA8).
+    pub fn render_stretched(&self, w: u32, h: u32) -> Result<Vec<u8>> {
+        self.render(w, h, false)
+    }
+
+    /// Replaces the selection with `mask` (canvas sized coverage).
+    pub fn set_selection_mask(&mut self, mask: Vec<u8>) {
+        let (w, h) = (self.state.width, self.state.height);
+        self.selection = selection::combine(None, mask, SelectionMode::Replace, w, h);
+    }
+
     /// Active layer id and pixels; text layers are refused (their pixels come from the text).
     pub fn active_image_pixels(&self) -> Result<(u32, Arc<Raster>)> {
         let l = self.state.active_layer()?;

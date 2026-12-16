@@ -22,7 +22,9 @@ void main() {
   test('premultiply leaves opaque pixels alone and scales the rest', () {
     final opaque = Uint8List.fromList([10, 20, 30, 255]);
     expect(identical(premultiply(opaque), opaque), isTrue);
-    final half = premultiply(Uint8List.fromList([200, 100, 0, 128, 9, 9, 9, 255]));
+    final half = premultiply(
+      Uint8List.fromList([200, 100, 0, 128, 9, 9, 9, 255]),
+    );
     expect(half.sublist(0, 4), [100, 50, 0, 128]);
     expect(half.sublist(4), [9, 9, 9, 255]);
   });
@@ -54,37 +56,53 @@ void main() {
   });
 
   test('errors are described without noise', () {
-    expect(describeError(AnyhowException('falta el archivo\nbacktrace...')), 'falta el archivo');
+    expect(
+      describeError(AnyhowException('falta el archivo\nbacktrace...')),
+      'falta el archivo',
+    );
     expect(describeError(Exception('algo')), 'algo');
     expect(formatBytes(BigInt.from(176 * 1024 * 1024)), '176 MB');
   });
 
-  test('controller coalesces live updates and keeps one call in flight', () async {
-    final engine = FakeEngine(opDelay: const Duration(milliseconds: 5));
-    final c = EditorController(
-      engine: engine,
-      services: FakeServices(),
-      store: FakeProjectStore(),
-      decoder: fakeDecoder,
-    );
-    await c.openImage(PickedImage(name: 'a.png', bytes: Uint8List.fromList([1])));
-    await c.idle();
-    final doc = engine.doc;
-    final id = c.activeLayer!.id;
-    for (var i = 1; i <= 30; i++) {
-      c.setAdjustments(id, AdjustmentsX.neutral.copyWith(brightness: i.toDouble()), commit: false);
-    }
-    await c.setAdjustments(id, AdjustmentsX.neutral.copyWith(brightness: 30), commit: true);
-    await c.idle();
-    final live = doc.adjustmentCalls.where((x) => !x.$2).toList();
-    expect(live.length, lessThanOrEqualTo(2));
-    expect(doc.adjustmentCalls.last.$1.brightness, 30);
-    expect(doc.adjustmentCalls.last.$2, isTrue);
-    expect(doc.maxInFlight, 1);
-    expect(c.info!.layers.single.adjustments.brightness, 30);
-    c.dispose();
-    expect(doc.disposed, isTrue);
-  });
+  test(
+    'controller coalesces live updates and keeps one call in flight',
+    () async {
+      final engine = FakeEngine(opDelay: const Duration(milliseconds: 5));
+      final c = EditorController(
+        engine: engine,
+        services: FakeServices(),
+        store: FakeProjectStore(),
+        decoder: fakeDecoder,
+      );
+      await c.openImage(
+        PickedImage(name: 'a.png', bytes: Uint8List.fromList([1])),
+      );
+      await c.idle();
+      final doc = engine.doc;
+      final id = c.activeLayer!.id;
+      for (var i = 1; i <= 30; i++) {
+        c.setAdjustments(
+          id,
+          AdjustmentsX.neutral.copyWith(brightness: i.toDouble()),
+          commit: false,
+        );
+      }
+      await c.setAdjustments(
+        id,
+        AdjustmentsX.neutral.copyWith(brightness: 30),
+        commit: true,
+      );
+      await c.idle();
+      final live = doc.adjustmentCalls.where((x) => !x.$2).toList();
+      expect(live.length, lessThanOrEqualTo(2));
+      expect(doc.adjustmentCalls.last.$1.brightness, 30);
+      expect(doc.adjustmentCalls.last.$2, isTrue);
+      expect(doc.maxInFlight, 1);
+      expect(c.info!.layers.single.adjustments.brightness, 30);
+      c.dispose();
+      expect(doc.disposed, isTrue);
+    },
+  );
 
   test('controller autosaves after changes and saving clears it', () async {
     final engine = FakeEngine();
@@ -96,7 +114,9 @@ void main() {
       decoder: fakeDecoder,
       autosaveDelay: const Duration(milliseconds: 20),
     );
-    await c.openImage(PickedImage(name: 'a.png', bytes: Uint8List.fromList([1])));
+    await c.openImage(
+      PickedImage(name: 'a.png', bytes: Uint8List.fromList([1])),
+    );
     await c.idle();
     expect(c.isDirty, isFalse);
     await c.flip(horizontal: true);
@@ -175,7 +195,11 @@ void main() {
       expect(await s.readAutosaveInfo(), isNull);
       await s.writeAutosave(
         Uint8List.fromList([5, 6]),
-        AutosaveInfo(name: 'foto.jpg', savedAt: DateTime(2026, 1, 2), projectId: 'p1'),
+        AutosaveInfo(
+          name: 'foto.jpg',
+          savedAt: DateTime(2026, 1, 2),
+          projectId: 'p1',
+        ),
       );
       final info = await s.readAutosaveInfo();
       expect(info!.name, 'foto.jpg');

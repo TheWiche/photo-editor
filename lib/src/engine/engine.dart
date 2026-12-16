@@ -6,6 +6,7 @@ import '../rust/api/editor.dart' hide Rect, Point;
 export '../rust/api/editor.dart'
     show
         Adjustments,
+        AiKind,
         BlendMode,
         BrushSettings,
         CurvePoint,
@@ -20,6 +21,7 @@ export '../rust/api/editor.dart'
         PreviewImage,
         RetouchEffect,
         SelectionMode,
+        SmartPoint,
         Stroke,
         TextAlignment,
         TextSpec;
@@ -40,18 +42,26 @@ abstract interface class PhotoEngine {
   /// Opens bytes produced by [EditorDocument.saveProject].
   Future<EditorDocument> openProject(Uint8List bytes);
 
-  ModelInfo modelInfo(AiModel model);
+  /// Name, licence and total download size.
+  ModelInfo modelInfo(AiKind kind);
 
-  /// Path of the installed [model] in [dir], or null if missing.
-  String? modelPath(AiModel model, String dir);
+  /// Path of the installed model in [dir], or null if missing or incomplete.
+  String? modelPath(AiKind kind, String dir);
 
-  Stream<DownloadProgress> downloadModel(AiModel model, String dir);
+  Stream<DownloadProgress> downloadModel(AiKind kind, String dir);
 
-  Future<void> deleteModel(AiModel model, String dir);
+  Future<void> deleteModel(AiKind kind, String dir);
+
+  /// Progress (0..1) of the running long AI operation (upscale).
+  double aiProgress();
+
+  /// Asks the running long AI operation to stop; it then fails and leaves
+  /// the document unchanged.
+  void aiCancel();
 }
 
-/// Downloadable AI models.
-enum AiModel { background, eraser }
+/// Older name of [AiKind].
+typedef AiModel = AiKind;
 
 /// An open document with layers and undo history.
 ///
@@ -150,6 +160,28 @@ abstract interface class EditorDocument {
   /// Fills [strokes] (or the selection when empty) with plausible background.
   Future<void> eraseWithAi(List<Stroke> strokes, String modelPath);
 
+  /// Replaces the selection with the object indicated by every point of the
+  /// session (document coordinates).
+  Future<void> smartSelect(List<SmartPoint> points, String modelPath);
+
+  /// Enlarges the whole document by [factor] (2 or 4) as one undo step.
+  Future<void> upscale(int factor, String modelPath);
+
+  /// Portrait blur of the active image layer around [focus] (null: nearest
+  /// subject). `commit: false` previews; `commit: true` adds history.
+  Future<void> depthBlur(
+    double strength,
+    DocPoint? focus, {
+    required bool commit,
+    required String modelPath,
+  });
+
+  /// Drops an uncommitted [depthBlur] preview; no-op when there is none.
+  Future<void> cancelDepthBlur();
+
+  /// Adds the depth map of the active layer as a greyscale layer.
+  Future<void> addDepthLayer(String modelPath);
+
   Future<void> undo();
   Future<void> redo();
 
@@ -196,8 +228,7 @@ extension AdjustmentsX on Adjustments {
 
   bool get basicNeutral => brightness == 0 && contrast == 0 && saturation == 0;
   bool get levelsNeutral => levels == neutralLevels;
-  bool get hslNeutral =>
-      hsl.isEmpty || hsl.every((h) => h == neutralHsl);
+  bool get hslNeutral => hsl.isEmpty || hsl.every((h) => h == neutralHsl);
 
   bool get isNeutral =>
       basicNeutral && curve.isEmpty && levelsNeutral && hslNeutral;
@@ -208,9 +239,7 @@ extension AdjustmentsX on Adjustments {
   /// Copy with band [i] replaced; always 8 entries, or none when all neutral.
   Adjustments withBand(int i, HslShift shift) {
     final list = [for (var b = 0; b < 8; b++) b == i ? shift : band(b)];
-    return copyWith(
-      hsl: list.every((h) => h == neutralHsl) ? const [] : list,
-    );
+    return copyWith(hsl: list.every((h) => h == neutralHsl) ? const [] : list);
   }
 }
 

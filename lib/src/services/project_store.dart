@@ -75,8 +75,7 @@ class AutosaveInfo {
   static AutosaveInfo fromJson(Map<String, Object?> j) => AutosaveInfo(
     projectId: j['projectId'] as String?,
     name: j['name'] as String? ?? 'Sin título',
-    savedAt:
-        DateTime.tryParse(j['savedAt'] as String? ?? '') ?? DateTime.now(),
+    savedAt: DateTime.tryParse(j['savedAt'] as String? ?? '') ?? DateTime.now(),
   );
 }
 

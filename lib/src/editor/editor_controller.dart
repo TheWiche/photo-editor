@@ -11,6 +11,9 @@ import 'errors.dart';
 import 'preview_decoder.dart';
 
 /// A notice for the user (snackbar).
+/// Result of a long AI operation that can be cancelled.
+enum AiOutcome { done, cancelled, failed }
+
 class AppNotice {
   const AppNotice(this.text, {this.isError = false});
 
@@ -80,7 +83,7 @@ class EditorController extends ChangeNotifier {
   int get documentSerial => _documentSerial;
   bool get isBusy => _busyCount > 0;
   String? get busyLabel => _busyLabel;
-  bool get canUndo => _info?.canUndo ?? false;
+  bool get canUndo => _depthPreview || (_info?.canUndo ?? false);
   bool get canRedo => _info?.canRedo ?? false;
   bool get hasSelection => _info?.selection != null;
   Stream<AppNotice> get notices => _notices.stream;
@@ -219,9 +222,12 @@ class EditorController extends ChangeNotifier {
       _pendingLive = null;
       final doc = _doc;
       if (pending != null && doc != null) await pending(doc);
-    }).then((_) => _scheduleRender(), onError: (Object e) {
-      _report('No se pudo aplicar el cambio', e);
-    });
+    }).then(
+      (_) => _scheduleRender(),
+      onError: (Object e) {
+        _report('No se pudo aplicar el cambio', e);
+      },
+    );
   }
 
   /// Committing update: drops any pending live value and adds history.
@@ -253,6 +259,7 @@ class EditorController extends ChangeNotifier {
     _pendingLive = null;
     _autosaveTimer?.cancel();
     _autosavedRevision = null;
+    _depthPreview = false;
     final oldPreview = _preview;
     final oldMask = _selectionMask;
     _preview = null;
@@ -367,6 +374,8 @@ class EditorController extends ChangeNotifier {
   Future<bool> saveProject({String? name, bool asNew = false}) async {
     final doc = _doc;
     if (doc == null) return false;
+    // A depth blur preview is not part of the work until it is applied.
+    await cancelDepthBlur();
     final projectName = name ?? _project?.name ?? baseName;
     _setBusy('Guardando proyecto…');
     try {
@@ -482,8 +491,9 @@ class EditorController extends ChangeNotifier {
   Future<bool> moveLayer(int id, int toIndex) =>
       _run('No se pudo mover la capa', (d) => d.moveLayer(id, toIndex));
 
-  Future<bool> setActive(int id) {
-    if (_info?.activeLayer == id) return Future.value(true);
+  Future<bool> setActive(int id) async {
+    if (_info?.activeLayer == id) return true;
+    await cancelDepthBlur();
     return _run('No se pudo seleccionar la capa', (d) => d.setActive(id));
   }
 
@@ -492,8 +502,10 @@ class EditorController extends ChangeNotifier {
     (d) => d.setVisible(id, visible),
   );
 
-  Future<bool> setBlend(int id, BlendMode blend) =>
-      _run('No se pudo cambiar el modo de fusión', (d) => d.setBlend(id, blend));
+  Future<bool> setBlend(int id, BlendMode blend) => _run(
+    'No se pudo cambiar el modo de fusión',
+    (d) => d.setBlend(id, blend),
+  );
 
   /// While dragging pass `commit: false`; on release pass `commit: true`.
   Future<bool> setOpacity(int id, double opacity, {required bool commit}) {
@@ -523,12 +535,7 @@ class EditorController extends ChangeNotifier {
     );
   }
 
-  Future<bool> setLayerPosition(
-    int id,
-    int x,
-    int y, {
-    required bool commit,
-  }) {
+  Future<bool> setLayerPosition(int id, int x, int y, {required bool commit}) {
     if (!commit) {
       _live((d) => d.setLayerPosition(id, x, y, commit: false));
       return Future.value(true);
@@ -637,10 +644,8 @@ class EditorController extends ChangeNotifier {
     return _run('No se pudo quitar la selección', (d) => d.deselect());
   }
 
-  Future<bool> deleteSelection() => _run(
-    'No se pudo borrar la selección',
-    (d) => d.deleteSelection(),
-  );
+  Future<bool> deleteSelection() =>
+      _run('No se pudo borrar la selección', (d) => d.deleteSelection());
 
   Future<bool> copySelectionToLayer() => _run(
     'No se pudo copiar a una capa nueva',
@@ -701,6 +706,124 @@ class EditorController extends ChangeNotifier {
     }
   }
 
+  // ------------------------------------------------------- smart selection
+
+  bool _smartSelecting = false;
+
+  /// True while a smart selection is being computed.
+  bool get smartSelecting => _smartSelecting;
+
+  /// Replaces the selection with the object marked by [points].
+  Future<bool> smartSelect(List<SmartPoint> points, String modelPath) async {
+    _smartSelecting = true;
+    _notify();
+    try {
+      return await _run(
+        'No se pudo seleccionar el objeto',
+        (d) => d.smartSelect(points, modelPath),
+      );
+    } finally {
+      _smartSelecting = false;
+      _notify();
+    }
+  }
+
+  // ---------------------------------------------------------------- upscale
+
+  bool _cancelRequested = false;
+  bool _longAiRunning = false;
+
+  /// True while an upscale runs (it can be cancelled with [cancelAi]).
+  bool get longAiRunning => _longAiRunning;
+
+  /// Progress of the running upscale, 0..1.
+  double aiProgress() {
+    try {
+      return engine.aiProgress().clamp(0.0, 1.0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Asks the running upscale to stop. The document stays unchanged.
+  void cancelAi() {
+    if (!_longAiRunning) return;
+    _cancelRequested = true;
+    try {
+      engine.aiCancel();
+    } catch (_) {}
+  }
+
+  /// Enlarges the whole document. A cancelled run only shows a calm notice.
+  Future<AiOutcome> upscale(int factor, String modelPath) async {
+    final doc = _doc;
+    if (doc == null) return AiOutcome.failed;
+    await cancelDepthBlur();
+    _cancelRequested = false;
+    _longAiRunning = true;
+    _notify();
+    try {
+      await _serial(() async {
+        if (_doc != doc) return;
+        await doc.upscale(factor, modelPath);
+        _refreshInfo();
+      });
+      _scheduleRender();
+      return AiOutcome.done;
+    } catch (e) {
+      if (_cancelRequested) {
+        notify('Ampliación cancelada. La imagen no ha cambiado.');
+        return AiOutcome.cancelled;
+      }
+      _report('No se pudo ampliar la imagen', e);
+      return AiOutcome.failed;
+    } finally {
+      _longAiRunning = false;
+      _cancelRequested = false;
+      _notify();
+    }
+  }
+
+  // -------------------------------------------------------------- depth blur
+
+  bool _depthPreview = false;
+
+  /// True while an uncommitted depth blur preview is shown.
+  bool get depthPreviewActive => _depthPreview;
+
+  /// Shows (commit false) or applies (commit true) the portrait blur.
+  Future<bool> depthBlur(
+    double strength,
+    DocPoint? focus, {
+    required bool commit,
+    required String modelPath,
+  }) async {
+    final ok = await _run(
+      commit ? 'No se pudo aplicar el desenfoque' : 'No se pudo desenfocar',
+      (d) => d.depthBlur(strength, focus, commit: commit, modelPath: modelPath),
+      busy: commit ? 'Aplicando desenfoque…' : 'Calculando desenfoque…',
+    );
+    _depthPreview = ok && !commit;
+    _notify();
+    return ok;
+  }
+
+  /// Drops the depth blur preview, if any.
+  Future<void> cancelDepthBlur() async {
+    if (!_depthPreview) return;
+    _depthPreview = false;
+    await _run('No se pudo cancelar el desenfoque', (d) => d.cancelDepthBlur());
+  }
+
+  Future<bool> addDepthLayer(String modelPath) async {
+    await cancelDepthBlur();
+    return _run(
+      'No se pudo crear el mapa de profundidad',
+      (d) => d.addDepthLayer(modelPath),
+      busy: 'Calculando profundidad…',
+    );
+  }
+
   /// Magic eraser over [strokes], or over the selection when empty.
   Future<bool> eraseWithAi(List<Stroke> strokes, String modelPath) => _run(
     'No se pudo borrar con IA',
@@ -710,8 +833,13 @@ class EditorController extends ChangeNotifier {
 
   // ------------------------------------------------------------------ misc
 
-  Future<bool> undo() {
-    if (!canUndo) return Future.value(false);
+  /// While a depth blur preview is shown, undo just drops the preview.
+  Future<bool> undo() async {
+    if (_depthPreview) {
+      await cancelDepthBlur();
+      return true;
+    }
+    if (!canUndo) return false;
     return _run('No se pudo deshacer', (d) => d.undo());
   }
 

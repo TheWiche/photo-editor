@@ -9,13 +9,7 @@ import 'package:flutter/services.dart';
 import '../editor/editor_controller.dart';
 import '../editor/tools.dart';
 import '../engine/engine.dart'
-    show
-        BrushSettings,
-        DocPoint,
-        DocRect,
-        LayerInfo,
-        LayerInfoX,
-        SelectionMode;
+    show BrushSettings, DocPoint, DocRect, LayerInfo, LayerInfoX, SelectionMode;
 import 'app_scope.dart';
 import 'crop.dart';
 import 'theme.dart';
@@ -23,6 +17,9 @@ import 'theme.dart';
 /// Called by the text tool with the text layer under the pointer (or null to
 /// add a new one) and the document position.
 typedef TextRequest = void Function(LayerInfo? layer, DocPoint at);
+
+/// Called by the smart selection tool; [exclude] marks what must stay out.
+typedef SmartTap = void Function(DocPoint at, {required bool exclude});
 
 enum _Mode { none, pan, pinch, layerPinch, tool }
 
@@ -66,6 +63,8 @@ class CanvasView extends StatefulWidget {
     required this.tools,
     this.crop,
     this.onTextRequest,
+    this.onSmartTap,
+    this.onDepthFocus,
   });
 
   final EditorController controller;
@@ -74,6 +73,10 @@ class CanvasView extends StatefulWidget {
   /// When set, the crop frame is shown and navigation is locked.
   final CropController? crop;
   final TextRequest? onTextRequest;
+  final SmartTap? onSmartTap;
+
+  /// Called by the depth blur tool with the point that stays in focus.
+  final ValueChanged<DocPoint>? onDepthFocus;
 
   @override
   State<CanvasView> createState() => _CanvasViewState();
@@ -147,8 +150,10 @@ class _CanvasViewState extends State<CanvasView> {
 
   Offset _toDoc(Offset s) => _toDocWith(s, _zoom, _pan);
 
-  Rect get _docScreenRect =>
-      Rect.fromPoints(_toScreen(Offset.zero), _toScreen(_doc.bottomRight(Offset.zero)));
+  Rect get _docScreenRect => Rect.fromPoints(
+    _toScreen(Offset.zero),
+    _toScreen(_doc.bottomRight(Offset.zero)),
+  );
 
   Rect _layerScreenRect(double x, double y, double w, double h) =>
       Rect.fromPoints(_toScreen(Offset(x, y)), _toScreen(Offset(x + w, y + h)));
@@ -172,8 +177,9 @@ class _CanvasViewState extends State<CanvasView> {
 
   // -------------------------------------------------------------- pointers
 
-  bool get _spaceDown => HardwareKeyboard.instance.logicalKeysPressed
-      .contains(LogicalKeyboardKey.space);
+  bool get _spaceDown => HardwareKeyboard.instance.logicalKeysPressed.contains(
+    LogicalKeyboardKey.space,
+  );
 
   void _onDown(PointerDownEvent e) {
     if (widget.crop != null || _c.info == null) return;
@@ -336,11 +342,7 @@ class _CanvasViewState extends State<CanvasView> {
       final drag = _drag ??= _ToolDrag(Tool.move, Offset.zero, layer: layer);
       final (x0, y0, w0, h0) = layer.bounds;
       final cx = x0 + w0 / 2, cy = y0 + h0 / 2;
-      drag.live = (
-        cx - layer.width * s / 2,
-        cy - layer.height * s / 2,
-        s,
-      );
+      drag.live = (cx - layer.width * s / 2, cy - layer.height * s / 2, s);
       drag.moved = true;
       setState(() {});
       _c.setLayerScale(layer.id, s, commit: false);
@@ -387,6 +389,9 @@ class _CanvasViewState extends State<CanvasView> {
     switch (tool) {
       case Tool.hand:
         return;
+      case Tool.smart:
+      case Tool.depth:
+        drag = _ToolDrag(tool, doc);
       case Tool.move:
         final layer = _c.activeLayer;
         if (layer == null) return;
@@ -493,6 +498,8 @@ class _CanvasViewState extends State<CanvasView> {
         if ((doc - drag.points.last).distance >= step) drag.points.add(doc);
       case Tool.hand:
       case Tool.text:
+      case Tool.smart:
+      case Tool.depth:
         break;
     }
     setState(() {});
@@ -516,7 +523,12 @@ class _CanvasViewState extends State<CanvasView> {
     final layer = drag.layer;
     if (live == null || layer == null) return;
     if (drag.handle == null) {
-      _c.setLayerPosition(layer.id, live.$1.toInt(), live.$2.toInt(), commit: true);
+      _c.setLayerPosition(
+        layer.id,
+        live.$1.toInt(),
+        live.$2.toInt(),
+        commit: true,
+      );
     } else {
       _c.setLayerScale(layer.id, live.$3, commit: true);
     }
@@ -558,11 +570,28 @@ class _CanvasViewState extends State<CanvasView> {
         );
       case Tool.text:
         if (!drag.moved) _textAt(drag.start);
+      case Tool.smart:
+        if (!drag.moved && _inDoc(drag.start)) {
+          widget.onSmartTap?.call(
+            DocPoint(x: drag.start.dx, y: drag.start.dy),
+            exclude:
+                HardwareKeyboard.instance.isShiftPressed || _tools.smartExclude,
+          );
+        }
+      case Tool.depth:
+        if (!drag.moved && _inDoc(drag.start)) {
+          widget.onDepthFocus?.call(
+            DocPoint(x: drag.start.dx, y: drag.start.dy),
+          );
+        }
       case Tool.hand:
         break;
     }
     setState(() {});
   }
+
+  bool _inDoc(Offset p) =>
+      p.dx >= 0 && p.dy >= 0 && p.dx < _doc.width && p.dy < _doc.height;
 
   void _endSelect(_ToolDrag drag) {
     final mode = drag.mode ?? SelectionMode.replace;
@@ -624,14 +653,14 @@ class _CanvasViewState extends State<CanvasView> {
         done = _c.paintStroke(points, brush, erase: drag.tool == Tool.eraser);
     }
     done.then((ok) {
-          if (!mounted || _pending != pending) return;
-          if (!ok) {
-            setState(() => _pending = null);
-          } else {
-            // Shown until the next preview (which includes the stroke).
-            pending.clearAfterSerial = _c.previewSerial;
-          }
-        });
+      if (!mounted || _pending != pending) return;
+      if (!ok) {
+        setState(() => _pending = null);
+      } else {
+        // Shown until the next preview (which includes the stroke).
+        pending.clearAfterSerial = _c.previewSerial;
+      }
+    });
   }
 
   void _textAt(Offset doc) {
@@ -665,6 +694,7 @@ class _CanvasViewState extends State<CanvasView> {
       Tool.blur ||
       Tool.magic => SystemMouseCursors.precise,
       Tool.text => SystemMouseCursors.text,
+      Tool.smart || Tool.depth => SystemMouseCursors.click,
     };
   }
 
@@ -837,7 +867,10 @@ class _CanvasPainter extends CustomPainter {
         Rect.fromPoints(
           s._toScreen(Offset(sel.x.toDouble(), sel.y.toDouble())),
           s._toScreen(
-            Offset((sel.x + sel.width).toDouble(), (sel.y + sel.height).toDouble()),
+            Offset(
+              (sel.x + sel.width).toDouble(),
+              (sel.y + sel.height).toDouble(),
+            ),
           ),
         ),
       );
@@ -899,7 +932,8 @@ class _CanvasPainter extends CustomPainter {
       } else if (shape == SelectShape.ellipse) {
         path = Path()..addOval(Rect.fromPoints(a, b));
       } else if (shape == SelectShape.lasso && drag.points.length > 1) {
-        path = Path()..addPolygon([for (final p in drag.points) s._toScreen(p)], true);
+        path = Path()
+          ..addPolygon([for (final p in drag.points) s._toScreen(p)], true);
       }
       if (path != null) {
         canvas.drawPath(path, shadow);
@@ -935,6 +969,44 @@ class _CanvasPainter extends CustomPainter {
     }
     if (drag != null && drag.tool.paints && drag.tool != Tool.magic) {
       _stroke(canvas, drag.points, s._tools.currentBrush, drag.tool);
+    }
+
+    // Smart selection clicks: + keeps, − leaves out.
+    if (tool == Tool.smart) {
+      for (final p in s._tools.smartPoints) {
+        final c = s._toScreen(Offset(p.x, p.y));
+        final color = p.include
+            ? const Color(0xFF3DD68C)
+            : const Color(0xFFFF5A5F);
+        canvas.drawCircle(c, 9, Paint()..color = Colors.black54);
+        canvas.drawCircle(c, 7.5, Paint()..color = color);
+        final w = Paint()
+          ..color = Colors.white
+          ..strokeWidth = 2;
+        canvas.drawLine(c - const Offset(4, 0), c + const Offset(4, 0), w);
+        if (p.include) {
+          canvas.drawLine(c - const Offset(0, 4), c + const Offset(0, 4), w);
+        }
+      }
+    }
+
+    // Depth blur: what stays in focus.
+    final focus = s._tools.depthFocus;
+    if (tool == Tool.depth && focus != null) {
+      final c = s._toScreen(focus);
+      for (final (r, paint) in [
+        (14.0, Paint()..color = Colors.black54),
+        (12.0, Paint()..color = AppColors.accent),
+      ]) {
+        canvas.drawCircle(
+          c,
+          r,
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5,
+        );
+      }
+      canvas.drawCircle(c, 3, Paint()..color = AppColors.accent);
     }
 
     // Clone source marker.
@@ -995,8 +1067,9 @@ class _CanvasPainter extends CustomPainter {
     if (pts.isEmpty) return;
     final width = math.max(1.0, b.size * s._k);
     final color = switch (tool) {
-      Tool.brush =>
-        Color(b.color).withValues(alpha: Color(b.color).a * b.opacity),
+      Tool.brush => Color(
+        b.color,
+      ).withValues(alpha: Color(b.color).a * b.opacity),
       Tool.eraser => const Color(0xFFFFFFFF).withValues(alpha: 0.45),
       // Retouch previews only show where the brush went.
       _ => const Color(0xFFFFFFFF).withValues(alpha: 0.28),
@@ -1020,7 +1093,8 @@ class _CanvasPainter extends CustomPainter {
         paint..style = PaintingStyle.fill,
       );
     } else {
-      final path = Path()..moveTo(s._toScreen(pts.first).dx, s._toScreen(pts.first).dy);
+      final path = Path()
+        ..moveTo(s._toScreen(pts.first).dx, s._toScreen(pts.first).dy);
       for (final p in pts.skip(1)) {
         final q = s._toScreen(p);
         path.lineTo(q.dx, q.dy);

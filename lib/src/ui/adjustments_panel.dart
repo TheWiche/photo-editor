@@ -97,7 +97,9 @@ class _LayerAdjustmentsState extends State<_LayerAdjustments> {
     _histogramTimer?.cancel();
     _histogramTimer = Timer(delay, () async {
       if (!mounted || _draft != null) return;
-      final h = await AppScope.of(context).controller.histogram(widget.layer.id);
+      final h = await AppScope.of(
+        context,
+      ).controller.histogram(widget.layer.id);
       if (!mounted) return;
       setState(() {
         _histogram = h;
@@ -202,7 +204,8 @@ class _LayerAdjustmentsState extends State<_LayerAdjustments> {
           open: _open.contains(_Section.curve),
           modified: a.curve.isNotEmpty,
           onToggle: () => _toggle(_Section.curve),
-          onReset: () => _change(_current.copyWith(curve: const []), commit: true),
+          onReset: () =>
+              _change(_current.copyWith(curve: const []), commit: true),
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 6),
@@ -246,7 +249,8 @@ class _LayerAdjustmentsState extends State<_LayerAdjustments> {
           open: _open.contains(_Section.hsl),
           modified: !a.hslNeutral,
           onToggle: () => _toggle(_Section.hsl),
-          onReset: () => _change(_current.copyWith(hsl: const []), commit: true),
+          onReset: () =>
+              _change(_current.copyWith(hsl: const []), commit: true),
           children: _hsl(a, text),
         ),
       ],
@@ -276,7 +280,9 @@ class _LayerAdjustmentsState extends State<_LayerAdjustments> {
           child: _histogram == null
               ? Center(
                   child: Text(
-                    _histogramLoaded ? 'Histograma no disponible' : 'Calculando…',
+                    _histogramLoaded
+                        ? 'Histograma no disponible'
+                        : 'Calculando…',
                     style: text.bodySmall?.copyWith(color: AppColors.textMuted),
                   ),
                 )

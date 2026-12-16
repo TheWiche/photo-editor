@@ -29,6 +29,26 @@ Future<Uint8List> samplePng({int width = 640, int height = 480}) async {
   return data!.buffer.asUint8List();
 }
 
+/// Stripes everywhere (so any blur shows) with a striped disc in the middle.
+Future<Uint8List> stripedPng({int width = 640, int height = 480}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.scale(width / 640, height / 480);
+  canvas.drawRect(const Rect.fromLTWH(0, 0, 640, 480), Paint()..color = const Color(0xFF2E5E8C));
+  final light = Paint()..color = const Color(0xFFD8E4F0);
+  for (var x = 0.0; x < 640; x += 12) {
+    canvas.drawRect(Rect.fromLTWH(x, 0, 5, 480), light);
+  }
+  canvas.drawCircle(const Offset(320, 260), 130, Paint()..color = const Color(0xFFC0392B));
+  final dark = Paint()..color = const Color(0xFF3B0D08);
+  for (var y = 130.0; y < 390; y += 10) {
+    canvas.drawRect(Rect.fromLTWH(250, y, 140, 4), dark);
+  }
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return data!.buffer.asUint8List();
+}
+
 /// Downloads the models (a no-op apart from the checksum when they are already there).
 Future<void> prepareModels() async {
   if (modelDirArg == 'download') {
@@ -38,15 +58,43 @@ Future<void> prepareModels() async {
     modelDir = modelDirArg;
   }
   const engine = RustPhotoEngine();
-  for (final model in AiModel.values) {
+  for (final model in AiKind.values) {
     final watch = Stopwatch()..start();
     DownloadProgress? last;
+    var updates = 0;
     await for (final p in engine.downloadModel(model, modelDir)) {
+      // One combined progress for models made of several files.
+      if (last != null) expect(p.received >= last.received, isTrue);
+      expect(p.total, engine.modelInfo(model).sizeBytes);
       last = p;
+      updates++;
     }
-    debugPrint('download $model: ${watch.elapsedMilliseconds} ms, ${last?.received} bytes');
+    debugPrint(
+      'download $model: ${watch.elapsedMilliseconds} ms, ${last?.received} bytes, $updates updates',
+    );
+    expect(last?.received, engine.modelInfo(model).sizeBytes);
     expect(engine.modelPath(model, modelDir), isNotNull);
   }
+}
+
+/// Peak resident memory of the process in MB (Linux and Android only).
+String peakMemory() {
+  try {
+    final status = File('/proc/self/status').readAsLinesSync();
+    final line = status.firstWhere((l) => l.startsWith('VmHWM'));
+    final kb = int.parse(RegExp(r'\d+').firstMatch(line)!.group(0)!);
+    return '${kb ~/ 1024} MB';
+  } catch (_) {
+    return '?';
+  }
+}
+
+bool samePixels(PreviewImage a, PreviewImage b) {
+  if (a.width != b.width || a.height != b.height) return false;
+  for (var i = 0; i < a.rgba.length; i++) {
+    if (a.rgba[i] != b.rgba[i]) return false;
+  }
+  return true;
 }
 
 void main() {
@@ -227,5 +275,184 @@ void main() {
     }
     expect(doc.info().canUndo, isTrue);
     doc.dispose();
+  }, skip: skipModels);
+
+  testWidgets('generic model functions', (tester) async {
+    const engine = RustPhotoEngine();
+    final tmp = await getTemporaryDirectory();
+    final empty = await Directory(
+      '${tmp.path}${Platform.pathSeparator}vora_no_models',
+    ).create(recursive: true);
+    for (final kind in AiKind.values) {
+      final info = engine.modelInfo(kind);
+      debugPrint('$kind: ${info.name}, ${info.license}, ${info.sizeBytes} bytes');
+      expect(info.name, isNotEmpty);
+      expect(info.license, isNotEmpty);
+      expect(info.sizeBytes > BigInt.from(1000000), isTrue);
+      expect(engine.modelPath(kind, empty.path), isNull);
+      await engine.deleteModel(kind, empty.path);
+      if (!skipModels) expect(engine.modelPath(kind, modelDir), isNotNull);
+    }
+    // Nothing is running: cancel and progress are harmless.
+    engine.aiCancel();
+    expect(engine.aiProgress(), inInclusiveRange(0.0, 1.0));
+    await empty.delete(recursive: true);
+  });
+
+  testWidgets('smart selection with the real model', (tester) async {
+    const engine = RustPhotoEngine();
+    final path = engine.modelPath(AiKind.segment, modelDir)!;
+    final doc = await engine.open(await samplePng(), 'muestra.png');
+    var watch = Stopwatch()..start();
+    await doc.smartSelect(const [SmartPoint(x: 320, y: 240, include: true)], path);
+    debugPrint('smartSelect first click: ${watch.elapsedMilliseconds} ms');
+    // The orange disc: centre (320, 240), radius 140.
+    final sel = doc.info().selection!;
+    debugPrint('selection: ${sel.x},${sel.y} ${sel.width}x${sel.height}');
+    expect(sel.x, closeTo(180, 15));
+    expect(sel.y, closeTo(100, 15));
+    expect(sel.width, closeTo(280, 30));
+    expect(sel.height, closeTo(280, 30));
+    // Second click of the session: the image embedding is reused.
+    watch = Stopwatch()..start();
+    await doc.smartSelect(const [
+      SmartPoint(x: 320, y: 240, include: true),
+      SmartPoint(x: 30, y: 30, include: false),
+    ], path);
+    debugPrint('smartSelect second click: ${watch.elapsedMilliseconds} ms');
+    expect(doc.info().selection, isNotNull);
+    // Errors are readable and leave the selection alone.
+    await expectLater(doc.smartSelect(const [], path), throwsA(anything));
+    await expectLater(
+      doc.smartSelect(const [SmartPoint(x: 5000, y: 10, include: true)], path),
+      throwsA(anything),
+    );
+    expect(doc.info().selection, isNotNull);
+    doc.dispose();
+  }, skip: skipModels);
+
+  testWidgets('upscale with progress and cancel', (tester) async {
+    const engine = RustPhotoEngine();
+    final path = engine.modelPath(AiKind.upscale, modelDir)!;
+    final doc = await engine.open(await stripedPng(width: 1200, height: 900), 'grande.png');
+    final before = await doc.renderPreview(300);
+    final revision = doc.info().revision;
+    Object? error;
+    var finished = false;
+    final run = () async {
+      try {
+        await doc.upscale(4, path);
+      } catch (e) {
+        error = e;
+      } finally {
+        finished = true;
+      }
+    }();
+    final seen = <double>[];
+    while (!finished) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final p = engine.aiProgress();
+      seen.add(p);
+      if (p > 0.15) {
+        engine.aiCancel();
+        break;
+      }
+    }
+    await run;
+    debugPrint('upscale cancel: $error; progress ${seen.take(3).toList()}..${seen.last}');
+    expect(error, isNotNull);
+    expect(error.toString(), contains('cancelada'));
+    for (var i = 1; i < seen.length; i++) {
+      expect(seen[i] >= seen[i - 1], isTrue);
+    }
+    expect(doc.info().width, 1200);
+    expect(doc.info().revision, revision);
+    expect(doc.info().canUndo, isFalse);
+    expect(samePixels(await doc.renderPreview(300), before), isTrue);
+    doc.dispose();
+
+    // A complete run on a smaller document, as one undo step.
+    final small = await engine.open(await stripedPng(width: 400, height: 300), 'muestra.png');
+    final watch = Stopwatch()..start();
+    await small.upscale(2, path);
+    debugPrint('upscale 400x300 x2: ${watch.elapsedMilliseconds} ms, peak ${peakMemory()}');
+    expect((small.info().width, small.info().height), (800, 600));
+    expect(engine.aiProgress(), 1.0);
+    await expectLater(small.upscale(3, path), throwsA(anything));
+    await small.undo();
+    expect(small.info().width, 400);
+    small.dispose();
+  }, skip: skipModels);
+
+  testWidgets('portrait blur and depth layer with the real model', (tester) async {
+    const engine = RustPhotoEngine();
+    final path = engine.modelPath(AiKind.depth, modelDir)!;
+    final doc = await engine.open(await stripedPng(), 'muestra.png');
+    final original = await doc.renderPreview(640);
+
+    // Preview then cancel: unchanged, no history.
+    var watch = Stopwatch()..start();
+    await doc.depthBlur(0.6, null, commit: false, modelPath: path);
+    debugPrint('depthBlur first preview: ${watch.elapsedMilliseconds} ms');
+    await doc.cancelDepthBlur();
+    expect(samePixels(await doc.renderPreview(640), original), isTrue);
+    expect(doc.info().canUndo, isFalse);
+    await doc.cancelDepthBlur();
+
+    // Slider drag then commit: one undo step that restores the photo.
+    watch = Stopwatch()..start();
+    for (final s in [0.3, 0.7, 1.0]) {
+      await doc.depthBlur(s, const DocPoint(x: 320, y: 260), commit: false, modelPath: path);
+    }
+    debugPrint('depthBlur 3 previews: ${watch.elapsedMilliseconds} ms');
+    await doc.depthBlur(1.0, const DocPoint(x: 320, y: 260), commit: true, modelPath: path);
+    expect(samePixels(await doc.renderPreview(640), original), isFalse);
+    expect(doc.info().canUndo, isTrue);
+    await doc.undo();
+    expect(samePixels(await doc.renderPreview(640), original), isTrue);
+    await expectLater(
+      doc.depthBlur(double.nan, null, commit: true, modelPath: path),
+      throwsA(anything),
+    );
+
+    // Depth layer: a new greyscale layer that is not flat.
+    final layers = doc.info().layers.length;
+    await doc.addDepthLayer(path);
+    expect(doc.info().layers, hasLength(layers + 1));
+    final depth = await doc.renderPreview(160);
+    final greys = <int>{};
+    for (var i = 0; i < depth.rgba.length; i += 4) {
+      expect(depth.rgba[i], depth.rgba[i + 1]);
+      greys.add(depth.rgba[i]);
+    }
+    expect(greys.length, greaterThan(10));
+    await doc.undo();
+    doc.dispose();
+  }, skip: skipModels);
+
+  testWidgets('new models on a 12 MP photo', (tester) async {
+    const engine = RustPhotoEngine();
+    final segment = engine.modelPath(AiKind.segment, modelDir)!;
+    final depth = engine.modelPath(AiKind.depth, modelDir)!;
+    final upscale = engine.modelPath(AiKind.upscale, modelDir)!;
+    final doc = await engine.open(await stripedPng(width: 4000, height: 3000), 'grande.png');
+    for (var i = 0; i < 2; i++) {
+      var watch = Stopwatch()..start();
+      await doc.smartSelect(const [SmartPoint(x: 2000, y: 1625, include: true)], segment);
+      debugPrint('12 MP smartSelect $i: ${watch.elapsedMilliseconds} ms');
+      watch = Stopwatch()..start();
+      await doc.depthBlur(0.5, null, commit: false, modelPath: depth);
+      await doc.depthBlur(0.8, null, commit: true, modelPath: depth);
+      debugPrint('12 MP depthBlur preview+commit $i: ${watch.elapsedMilliseconds} ms');
+      await doc.undo();
+      debugPrint('12 MP peak ${peakMemory()}');
+    }
+    doc.dispose();
+    final mid = await engine.open(await stripedPng(width: 1600, height: 1200), 'medio.png');
+    final watch = Stopwatch()..start();
+    await mid.upscale(2, upscale);
+    debugPrint('1600x1200 upscale x2: ${watch.elapsedMilliseconds} ms, peak ${peakMemory()}');
+    expect(mid.info().width, 3200);
+    mid.dispose();
   }, skip: skipModels);
 }

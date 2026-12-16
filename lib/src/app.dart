@@ -12,6 +12,7 @@ import 'services/platform_services.dart';
 import 'services/project_store.dart';
 import 'ui/app_scope.dart';
 import 'ui/ai_models.dart';
+import 'ui/ai_tools.dart';
 import 'ui/editor_screen.dart';
 import 'ui/export_dialog.dart';
 import 'ui/projects_view.dart';
@@ -90,6 +91,8 @@ class _HomePageState extends State<HomePage> implements AppActions {
   final _focus = FocusNode(debugLabel: 'atajos');
   bool _refocusScheduled = false;
   int _docSerial = 0;
+  int? _lastLayer;
+  Tool _lastTool = Tool.hand;
 
   @override
   void initState() {
@@ -103,6 +106,7 @@ class _HomePageState extends State<HomePage> implements AppActions {
     );
     _noticeSub = _controller.notices.listen(_showNotice);
     _controller.addListener(_onControllerChange);
+    _tools.addListener(_onToolsChange);
     FocusManager.instance.addListener(_onFocusChange);
     _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
     WidgetsBinding.instance.addPostFrameCallback((_) => _startup());
@@ -115,6 +119,7 @@ class _HomePageState extends State<HomePage> implements AppActions {
     _lifecycle.dispose();
     _noticeSub.cancel();
     _controller.dispose();
+    _tools.removeListener(_onToolsChange);
     _tools.dispose();
     super.dispose();
   }
@@ -124,6 +129,29 @@ class _HomePageState extends State<HomePage> implements AppActions {
       _docSerial = _controller.documentSerial;
       _tools.resetForDocument();
     }
+    // Smart selection clicks belong to one layer and one state of the image.
+    final layer = _controller.activeLayer?.id;
+    if (layer != _lastLayer) {
+      _lastLayer = layer;
+      _tools.clearSmartPoints();
+      _tools.depthFocus = null;
+      _controller.cancelDepthBlur();
+    }
+    final rev = _controller.info?.revision;
+    if (_tools.smartPoints.isNotEmpty &&
+        !_controller.smartSelecting &&
+        _tools.smartRevision != null &&
+        rev != _tools.smartRevision) {
+      _tools.clearSmartPoints();
+    }
+  }
+
+  void _onToolsChange() {
+    final tool = _tools.tool;
+    if (tool == _lastTool) return;
+    // Leaving the depth blur tool drops an unapplied preview.
+    if (_lastTool == Tool.depth) _controller.cancelDepthBlur();
+    _lastTool = tool;
   }
 
   /// Shortcuts live on [_focus]. When focus falls back to a scope (for
@@ -223,7 +251,9 @@ class _HomePageState extends State<HomePage> implements AppActions {
     );
     switch (choice) {
       case _Unsaved.save:
-        return await saveProject() ? AppExitResponse.exit : AppExitResponse.cancel;
+        return await saveProject()
+            ? AppExitResponse.exit
+            : AppExitResponse.cancel;
       case _Unsaved.discard:
         await _controller.discardAutosave();
         return AppExitResponse.exit;
@@ -366,13 +396,25 @@ class _HomePageState extends State<HomePage> implements AppActions {
       tools: _tools,
       child: const SizedBox.shrink(),
     );
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ProjectsPage(scope: scope)),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => ProjectsPage(scope: scope)));
   }
 
   @override
   Future<void> showModels() => showModelsDialog(context, _controller);
+
+  @override
+  Future<void> upscale() => runUpscaleFlow(context, _controller);
+
+  @override
+  Future<void> depthPreview() => runDepthPreview(context, _controller, _tools);
+
+  @override
+  Future<void> depthApply() => runDepthApply(context, _controller, _tools);
+
+  @override
+  Future<void> addDepthLayer() => runAddDepthLayer(context, _controller);
 
   @override
   Future<void> magicErase({bool selectionOnly = false}) async {
@@ -385,11 +427,9 @@ class _HomePageState extends State<HomePage> implements AppActions {
       );
       return;
     }
-    final done = await runMagicEraseFlow(
-      context,
-      _controller,
-      [for (final s in strokes) s.toEngine()],
-    );
+    final done = await runMagicEraseFlow(context, _controller, [
+      for (final s in strokes) s.toEngine(),
+    ]);
     if (done && !selectionOnly) _tools.clearMagicStrokes();
   }
 

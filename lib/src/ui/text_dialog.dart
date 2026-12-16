@@ -143,7 +143,8 @@ class _TextDialogState extends State<_TextDialog> {
                 value: _spec.size.clamp(8.0, maxSize),
                 min: 8,
                 max: maxSize,
-                onChanged: (v) => setState(() => _spec = _spec.copyWith(size: v)),
+                onChanged: (v) =>
+                    setState(() => _spec = _spec.copyWith(size: v)),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -200,7 +201,8 @@ class _TextDialogState extends State<_TextDialog> {
         ),
         FilledButton(
           onPressed: _valid
-              ? () => Navigator.pop(context, _spec.copyWith(content: _text.text))
+              ? () =>
+                    Navigator.pop(context, _spec.copyWith(content: _text.text))
               : null,
           child: Text(widget.editing ? 'Aplicar' : 'Añadir'),
         ),

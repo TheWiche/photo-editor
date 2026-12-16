@@ -77,7 +77,9 @@ void main() {
     final d2 = engine.doc;
     await t.tap(find.text('Capas'));
     await t.pumpAndSettle();
-    services.picks.add(PickedImage(name: 'logo.png', bytes: Uint8List.fromList([1])));
+    services.picks.add(
+      PickedImage(name: 'logo.png', bytes: Uint8List.fromList([1])),
+    );
     await t.tap(find.byTooltip('Añadir imagen como capa'));
     await t.pumpAndSettle();
     final layer = d2.layers.last;
@@ -100,7 +102,9 @@ void main() {
     expect(d2.calls.where((c) => c.startsWith('setLayerPosition')), isEmpty);
   });
 
-  testWidgets('rectangle selection, modifiers and selection actions', (t) async {
+  testWidgets('rectangle selection, modifiers and selection actions', (
+    t,
+  ) async {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     final doc = engine.doc;
@@ -120,11 +124,20 @@ void main() {
 
     // Shift adds, Alt subtracts.
     await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await mouseDrag(t, [docToScreen(t, doc, 700, 100), docToScreen(t, doc, 900, 300)]);
+    await mouseDrag(t, [
+      docToScreen(t, doc, 700, 100),
+      docToScreen(t, doc, 900, 300),
+    ]);
     await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    expect(doc.calls.lastWhere((c) => c.startsWith('selectRect:')), endsWith(':add'));
+    expect(
+      doc.calls.lastWhere((c) => c.startsWith('selectRect:')),
+      endsWith(':add'),
+    );
     await t.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-    await mouseDrag(t, [docToScreen(t, doc, 150, 150), docToScreen(t, doc, 250, 250)]);
+    await mouseDrag(t, [
+      docToScreen(t, doc, 150, 150),
+      docToScreen(t, doc, 250, 250),
+    ]);
     await t.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
     expect(
       doc.calls.lastWhere((c) => c.startsWith('selectRect:')),
@@ -135,7 +148,10 @@ void main() {
     await t.tap(find.byTooltip('Elipse'));
     await t.tap(find.byTooltip('Intersecar (Mayús+Alt)'));
     await t.pumpAndSettle();
-    await mouseDrag(t, [docToScreen(t, doc, 200, 200), docToScreen(t, doc, 400, 400)]);
+    await mouseDrag(t, [
+      docToScreen(t, doc, 200, 200),
+      docToScreen(t, doc, 400, 400),
+    ]);
     expect(
       doc.calls.lastWhere((c) => c.startsWith('selectEllipse:')),
       endsWith(':intersect'),
@@ -183,7 +199,10 @@ void main() {
     expect(find.text('Tolerancia 32'), findsOneWidget);
     await t.ensureVisible(find.byKey(const ValueKey('wand-contiguous')));
     await t.pumpAndSettle();
-    await t.drag(find.byKey(const ValueKey('wand-tolerance')), const Offset(-300, 0));
+    await t.drag(
+      find.byKey(const ValueKey('wand-tolerance')),
+      const Offset(-300, 0),
+    );
     await t.pumpAndSettle();
     expect(find.text('Tolerancia 0'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('wand-contiguous')));
@@ -215,59 +234,68 @@ void main() {
     expect(doc.polygons.single.length, greaterThanOrEqualTo(4));
   });
 
-  testWidgets('brush paints on release with the chosen settings; eraser erases', (t) async {
-    final (engine, _) = await pumpApp(t);
-    await openPhoto(t);
-    final doc = engine.doc;
-    await press(t, LogicalKeyboardKey.keyB);
+  testWidgets(
+    'brush paints on release with the chosen settings; eraser erases',
+    (t) async {
+      final (engine, _) = await pumpApp(t);
+      await openPhoto(t);
+      final doc = engine.doc;
+      await press(t, LogicalKeyboardKey.keyB);
 
-    // Pick a colour from the palette.
-    await t.ensureVisible(find.byKey(const ValueKey('brush-color')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('brush-color')));
-    await t.pumpAndSettle();
-    expect(find.text('Elegir color'), findsOneWidget);
-    final swatch = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('swatch-#') &&
-          (w.key! as ValueKey<String>).value != 'swatch-#FFFFFF',
-    );
-    await t.tap(swatch.first);
-    await t.tap(find.text('Aceptar'));
-    await t.pumpAndSettle();
+      // Pick a colour from the palette.
+      await t.ensureVisible(find.byKey(const ValueKey('brush-color')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('brush-color')));
+      await t.pumpAndSettle();
+      expect(find.text('Elegir color'), findsOneWidget);
+      final swatch = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('swatch-#') &&
+            (w.key! as ValueKey<String>).value != 'swatch-#FFFFFF',
+      );
+      await t.tap(swatch.first);
+      await t.tap(find.text('Aceptar'));
+      await t.pumpAndSettle();
 
-    final g = await t.startGesture(
-      docToScreen(t, doc, 200, 200),
-      kind: PointerDeviceKind.mouse,
-    );
-    for (var i = 1; i <= 10; i++) {
-      await g.moveTo(docToScreen(t, doc, 200 + i * 30.0, 200 + i * 10.0));
-      await t.pump();
-    }
-    expect(doc.strokes, isEmpty, reason: 'only the Flutter preview while dragging');
-    await g.up();
-    await t.pumpAndSettle();
-    final (points, brush, erase) = doc.strokes.single;
-    expect(erase, isFalse);
-    expect(points.length, greaterThan(5));
-    expect(points.first.x, closeTo(200, 3));
-    expect(points.last.x, closeTo(500, 3));
-    expect(brush.size, 24);
-    expect(brush.color, isNot(0xFFFFFFFF));
-    expect(doc.info().canUndo, isTrue);
+      final g = await t.startGesture(
+        docToScreen(t, doc, 200, 200),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(docToScreen(t, doc, 200 + i * 30.0, 200 + i * 10.0));
+        await t.pump();
+      }
+      expect(
+        doc.strokes,
+        isEmpty,
+        reason: 'only the Flutter preview while dragging',
+      );
+      await g.up();
+      await t.pumpAndSettle();
+      final (points, brush, erase) = doc.strokes.single;
+      expect(erase, isFalse);
+      expect(points.length, greaterThan(5));
+      expect(points.first.x, closeTo(200, 3));
+      expect(points.last.x, closeTo(500, 3));
+      expect(brush.size, 24);
+      expect(brush.color, isNot(0xFFFFFFFF));
+      expect(doc.info().canUndo, isTrue);
 
-    await press(t, LogicalKeyboardKey.keyE);
-    await mouseDrag(t, [
-      docToScreen(t, doc, 600, 300),
-      docToScreen(t, doc, 650, 300),
-      docToScreen(t, doc, 700, 300),
-    ]);
-    expect(doc.strokes.last.$3, isTrue);
-    expect(doc.strokes.last.$2.size, 40);
-  });
+      await press(t, LogicalKeyboardKey.keyE);
+      await mouseDrag(t, [
+        docToScreen(t, doc, 600, 300),
+        docToScreen(t, doc, 650, 300),
+        docToScreen(t, doc, 700, 300),
+      ]);
+      expect(doc.strokes.last.$3, isTrue);
+      expect(doc.strokes.last.$2.size, 40);
+    },
+  );
 
-  testWidgets('text tool adds a text layer where clicked and edits it', (t) async {
+  testWidgets('text tool adds a text layer where clicked and edits it', (
+    t,
+  ) async {
     final (engine, _) = await pumpApp(t);
     await openPhoto(t);
     final doc = engine.doc;
@@ -296,9 +324,15 @@ void main() {
 
     // Brushes refuse text layers.
     await press(t, LogicalKeyboardKey.keyB);
-    await mouseDrag(t, [docToScreen(t, doc, 100, 100), docToScreen(t, doc, 200, 200)]);
+    await mouseDrag(t, [
+      docToScreen(t, doc, 100, 100),
+      docToScreen(t, doc, 200, 200),
+    ]);
     expect(doc.strokes, isEmpty);
-    expect(find.textContaining('No se puede pintar sobre una capa de texto'), findsOneWidget);
+    expect(
+      find.textContaining('No se puede pintar sobre una capa de texto'),
+      findsOneWidget,
+    );
 
     // Clicking the text with the text tool edits it.
     await press(t, LogicalKeyboardKey.keyT);
@@ -320,18 +354,22 @@ void main() {
     final before = imageRect(t);
 
     // Middle button pans without painting.
-    await mouseDrag(
-      t,
-      [before.center, before.center + const Offset(40, 0), before.center + const Offset(80, 30)],
-      buttons: kMiddleMouseButton,
-    );
+    await mouseDrag(t, [
+      before.center,
+      before.center + const Offset(40, 0),
+      before.center + const Offset(80, 30),
+    ], buttons: kMiddleMouseButton);
     expect(imageRect(t).left, closeTo(before.left + 80, 1));
     expect(doc.strokes, isEmpty);
 
     // Space + drag pans too.
     final mid = imageRect(t);
     await t.sendKeyDownEvent(LogicalKeyboardKey.space);
-    await mouseDrag(t, [mid.center, mid.center + const Offset(-30, 0), mid.center + const Offset(-60, 0)]);
+    await mouseDrag(t, [
+      mid.center,
+      mid.center + const Offset(-30, 0),
+      mid.center + const Offset(-60, 0),
+    ]);
     await t.sendKeyUpEvent(LogicalKeyboardKey.space);
     expect(imageRect(t).left, closeTo(mid.left - 60, 1));
     expect(doc.strokes, isEmpty);
@@ -346,8 +384,15 @@ void main() {
     // Two fingers pinch-zoom on touch, never painting.
     final z = imageRect(t);
     final c = z.center;
-    final a = await t.startGesture(c - const Offset(40, 0), kind: PointerDeviceKind.touch);
-    final b = await t.startGesture(c + const Offset(40, 0), kind: PointerDeviceKind.touch, pointer: 7);
+    final a = await t.startGesture(
+      c - const Offset(40, 0),
+      kind: PointerDeviceKind.touch,
+    );
+    final b = await t.startGesture(
+      c + const Offset(40, 0),
+      kind: PointerDeviceKind.touch,
+      pointer: 7,
+    );
     for (var i = 1; i <= 5; i++) {
       await a.moveTo(c - Offset(40.0 + i * 15, 0));
       await b.moveTo(c + Offset(40.0 + i * 15, 0));
@@ -361,8 +406,14 @@ void main() {
     expect(doc.calls.where((c) => c.startsWith('paintStroke')), isEmpty);
   });
 
-  testWidgets('two fingers on the active layer scale it with the move tool', (t) async {
-    final (engine, _) = await pumpApp(t, size: phone, platform: TargetPlatform.android);
+  testWidgets('two fingers on the active layer scale it with the move tool', (
+    t,
+  ) async {
+    final (engine, _) = await pumpApp(
+      t,
+      size: phone,
+      platform: TargetPlatform.android,
+    );
     await openPhoto(t);
     final doc = engine.doc;
     await t.tap(find.byTooltip('Elegir herramienta'));
@@ -370,8 +421,15 @@ void main() {
     await t.tap(find.text('Mover'));
     await t.pumpAndSettle();
     final c = imageRect(t).center;
-    final a = await t.startGesture(c - const Offset(20, 0), kind: PointerDeviceKind.touch);
-    final b = await t.startGesture(c + const Offset(20, 0), kind: PointerDeviceKind.touch, pointer: 9);
+    final a = await t.startGesture(
+      c - const Offset(20, 0),
+      kind: PointerDeviceKind.touch,
+    );
+    final b = await t.startGesture(
+      c + const Offset(20, 0),
+      kind: PointerDeviceKind.touch,
+      pointer: 9,
+    );
     for (var i = 1; i <= 4; i++) {
       await a.moveTo(c - Offset(20.0 + i * 10, 0));
       await b.moveTo(c + Offset(20.0 + i * 10, 0));

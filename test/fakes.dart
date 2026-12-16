@@ -44,9 +44,14 @@ LayerInfo fakeLayer(
 
 /// In-memory document that records every call.
 class FakeDocument implements EditorDocument {
-  FakeDocument(this.engine, this.width, this.height, String name, {this.opDelay})
-    : layers = [fakeLayer(1, name, width: width, height: height)],
-      active = 1;
+  FakeDocument(
+    this.engine,
+    this.width,
+    this.height,
+    String name, {
+    this.opDelay,
+  }) : layers = [fakeLayer(1, name, width: width, height: height)],
+       active = 1;
 
   final FakeEngine engine;
   int width;
@@ -187,7 +192,12 @@ class FakeDocument implements EditorDocument {
   @override
   Future<void> addEmptyLayer() => _op('addEmptyLayer', () {
     _push();
-    final l = fakeLayer(_nextId++, 'Capa ${_nextId - 1}', width: width, height: height);
+    final l = fakeLayer(
+      _nextId++,
+      'Capa ${_nextId - 1}',
+      width: width,
+      height: height,
+    );
     layers.add(l);
     active = l.id;
   });
@@ -195,7 +205,10 @@ class FakeDocument implements EditorDocument {
   static (int, int) textSize(TextSpec s) {
     final lines = s.content.split('\n');
     final longest = lines.map((l) => l.length).fold(1, (a, b) => a > b ? a : b);
-    return ((longest * s.size * 0.6).round(), (lines.length * s.size * 1.2).round());
+    return (
+      (longest * s.size * 0.6).round(),
+      (lines.length * s.size * 1.2).round(),
+    );
   }
 
   @override
@@ -246,7 +259,9 @@ class FakeDocument implements EditorDocument {
 
   @override
   Future<void> removeLayer(int id) => _op('removeLayer', () {
-    if (layers.length < 2) throw AnyhowException('no se puede eliminar la única capa');
+    if (layers.length < 2) {
+      throw AnyhowException('no se puede eliminar la única capa');
+    }
     final i = _indexOf(id);
     _push();
     layers.removeAt(i);
@@ -254,12 +269,13 @@ class FakeDocument implements EditorDocument {
   });
 
   @override
-  Future<void> moveLayer(int id, int toIndex) => _op('moveLayer:$id:$toIndex', () {
-    final i = _indexOf(id);
-    _push();
-    final l = layers.removeAt(i);
-    layers.insert(toIndex, l);
-  });
+  Future<void> moveLayer(int id, int toIndex) =>
+      _op('moveLayer:$id:$toIndex', () {
+        final i = _indexOf(id);
+        _push();
+        final l = layers.removeAt(i);
+        layers.insert(toIndex, l);
+      });
 
   @override
   Future<void> setActive(int id) => _op('setActive:$id', () {
@@ -268,16 +284,18 @@ class FakeDocument implements EditorDocument {
   });
 
   @override
-  Future<void> setVisible(int id, bool visible) => _op('setVisible:$id:$visible', () {
-    _push();
-    _replace(id, (l) => copy(l, visible: visible));
-  });
+  Future<void> setVisible(int id, bool visible) =>
+      _op('setVisible:$id:$visible', () {
+        _push();
+        _replace(id, (l) => copy(l, visible: visible));
+      });
 
   @override
-  Future<void> setBlend(int id, BlendMode blend) => _op('setBlend:$id:${blend.name}', () {
-    _push();
-    _replace(id, (l) => copy(l, blend: blend));
-  });
+  Future<void> setBlend(int id, BlendMode blend) =>
+      _op('setBlend:$id:${blend.name}', () {
+        _push();
+        _replace(id, (l) => copy(l, blend: blend));
+      });
 
   @override
   Future<void> setOpacity(int id, double opacity, {required bool commit}) =>
@@ -287,12 +305,15 @@ class FakeDocument implements EditorDocument {
       });
 
   @override
-  Future<void> setAdjustments(int id, Adjustments adjustments, {required bool commit}) =>
-      _op('setAdjustments:$commit', () {
-        adjustmentCalls.add((adjustments, commit));
-        commit ? _push() : _live();
-        _replace(id, (l) => copy(l, adjustments: adjustments));
-      });
+  Future<void> setAdjustments(
+    int id,
+    Adjustments adjustments, {
+    required bool commit,
+  }) => _op('setAdjustments:$commit', () {
+    adjustmentCalls.add((adjustments, commit));
+    commit ? _push() : _live();
+    _replace(id, (l) => copy(l, adjustments: adjustments));
+  });
 
   @override
   Future<void> setLayerPosition(int id, int x, int y, {required bool commit}) =>
@@ -318,13 +339,14 @@ class FakeDocument implements EditorDocument {
       });
 
   @override
-  Future<void> rotate90({required bool clockwise}) => _op('rotate90:$clockwise', () {
-    _push();
-    selection = null;
-    final w = width;
-    width = height;
-    height = w;
-  });
+  Future<void> rotate90({required bool clockwise}) =>
+      _op('rotate90:$clockwise', () {
+        _push();
+        selection = null;
+        final w = width;
+        width = height;
+        height = w;
+      });
 
   @override
   Future<void> flip({required bool horizontal}) => _op('flip:$horizontal', () {
@@ -519,6 +541,79 @@ class FakeDocument implements EditorDocument {
         _push();
       });
 
+  /// Every smartSelect call with its points.
+  final smartCalls = <List<SmartPoint>>[];
+
+  @override
+  Future<void> smartSelect(List<SmartPoint> points, String modelPath) =>
+      _op('smartSelect:${points.length}', () {
+        smartCalls.add(List.of(points));
+        final inc = points.where((p) => p.include).toList();
+        if (inc.isEmpty) {
+          selection = null;
+          return;
+        }
+        final x = inc.map((p) => p.x).reduce((a, b) => a < b ? a : b);
+        final y = inc.map((p) => p.y).reduce((a, b) => a < b ? a : b);
+        selection = DocRect(
+          x: (x - 50).round().clamp(0, width),
+          y: (y - 50).round().clamp(0, height),
+          width: 100,
+          height: 100,
+        );
+      });
+
+  @override
+  Future<void> upscale(int factor, String modelPath) async {
+    calls.add('upscale:$factor');
+    final gate = engine.upscaleGate;
+    if (gate != null) await gate.future;
+    if (engine.cancelRequested) {
+      engine.cancelRequested = false;
+      throw AnyhowException('operación cancelada');
+    }
+    _push();
+    width *= factor;
+    height *= factor;
+  }
+
+  /// Depth blur preview state: (strength, focus) while uncommitted.
+  (double, DocPoint?)? depthPreview;
+  final depthCalls = <(double, DocPoint?, bool)>[];
+
+  @override
+  Future<void> depthBlur(
+    double strength,
+    DocPoint? focus, {
+    required bool commit,
+    required String modelPath,
+  }) => _op('depthBlur:$commit', () {
+    _imageOnly();
+    depthCalls.add((strength, focus, commit));
+    if (commit) {
+      depthPreview = null;
+      _push();
+    } else {
+      depthPreview = (strength, focus);
+      revision++;
+    }
+  });
+
+  @override
+  Future<void> cancelDepthBlur() => _op('cancelDepthBlur', () {
+    if (depthPreview != null) revision++;
+    depthPreview = null;
+  });
+
+  @override
+  Future<void> addDepthLayer(String modelPath) => _op('addDepthLayer', () {
+    _imageOnly();
+    _push();
+    final l = fakeLayer(_nextId++, 'Profundidad', width: width, height: height);
+    layers.add(l);
+    active = l.id;
+  });
+
   @override
   Future<void> undo() => _op('undo', () {
     _redo.add(_snap());
@@ -549,8 +644,10 @@ class FakeDocument implements EditorDocument {
   });
 
   @override
-  Future<Uint8List> export(ExportFormat format, int quality) =>
-      _op('export:${format.name}:$quality', () => Uint8List.fromList([1, 2, 3]));
+  Future<Uint8List> export(ExportFormat format, int quality) => _op(
+    'export:${format.name}:$quality',
+    () => Uint8List.fromList([1, 2, 3]),
+  );
 
   @override
   Future<void> removeBackground(String modelPath) =>
@@ -582,16 +679,17 @@ class FakeEngine implements PhotoEngine {
   final _saved = <String, _Snapshot>{};
 
   /// Installed models.
-  final installed = <AiModel>{};
+  final installed = <AiKind>{};
 
   /// Background model installed (kept for older tests).
-  bool get modelInstalled => installed.contains(AiModel.background);
-  set modelInstalled(bool v) =>
-      v ? installed.add(AiModel.background) : installed.remove(AiModel.background);
+  bool get modelInstalled => installed.contains(AiKind.background);
+  set modelInstalled(bool v) => v
+      ? installed.add(AiKind.background)
+      : installed.remove(AiKind.background);
 
   int downloads = 0;
-  AiModel? lastDownload;
-  final deleted = <AiModel>[];
+  AiKind? lastDownload;
+  final deleted = <AiKind>[];
 
   /// Controls the download stream; created on each download.
   StreamController<DownloadProgress>? download;
@@ -637,15 +735,37 @@ class FakeEngine implements PhotoEngine {
   }
 
   @override
-  ModelInfo modelInfo(AiModel m) => m == AiModel.background ? model : eraser;
+  ModelInfo modelInfo(AiKind m) => switch (m) {
+    AiKind.background => model,
+    AiKind.eraser => eraser,
+    AiKind.segment => ModelInfo(
+      name: 'Segmentador interactivo',
+      license: 'Apache-2.0',
+      sizeBytes: BigInt.from(40 * 1024 * 1024),
+    ),
+    AiKind.upscale => ModelInfo(
+      name: 'Ampliador de prueba',
+      license: 'BSD-3-Clause',
+      sizeBytes: BigInt.from(64 * 1024 * 1024),
+    ),
+    AiKind.depth => ModelInfo(
+      name: 'Profundidad de prueba',
+      license: 'Apache-2.0',
+      sizeBytes: BigInt.from(100 * 1024 * 1024),
+    ),
+  };
 
   @override
-  String? modelPath(AiModel m, String dir) => installed.contains(m)
-      ? (m == AiModel.background ? '$dir/modelo.onnx' : '$dir/borrador.onnx')
+  String? modelPath(AiKind m, String dir) => installed.contains(m)
+      ? switch (m) {
+          AiKind.background => '$dir/modelo.onnx',
+          AiKind.eraser => '$dir/borrador.onnx',
+          _ => '$dir/${m.name}.onnx',
+        }
       : null;
 
   @override
-  Stream<DownloadProgress> downloadModel(AiModel m, String dir) {
+  Stream<DownloadProgress> downloadModel(AiKind m, String dir) {
     downloads++;
     lastDownload = m;
     download = StreamController<DownloadProgress>();
@@ -653,9 +773,26 @@ class FakeEngine implements PhotoEngine {
   }
 
   @override
-  Future<void> deleteModel(AiModel m, String dir) async {
+  Future<void> deleteModel(AiKind m, String dir) async {
     deleted.add(m);
     installed.remove(m);
+  }
+
+  /// When set, upscale waits for it to complete.
+  Completer<void>? upscaleGate;
+  double progress = 0;
+  bool cancelRequested = false;
+  int cancels = 0;
+
+  @override
+  double aiProgress() => progress;
+
+  @override
+  void aiCancel() {
+    cancels++;
+    cancelRequested = true;
+    upscaleGate?.complete();
+    upscaleGate = null;
   }
 }
 
@@ -677,10 +814,9 @@ class FakeServices implements PlatformServices {
   final flags = <String, bool>{};
 
   @override
-  Future<PickedImage?> pickImage({String? dialogTitle}) async =>
-      picks.isEmpty
-          ? PickedImage(name: 'foto.jpg', bytes: Uint8List.fromList([1]))
-          : picks.removeAt(0);
+  Future<PickedImage?> pickImage({String? dialogTitle}) async => picks.isEmpty
+      ? PickedImage(name: 'foto.jpg', bytes: Uint8List.fromList([1]))
+      : picks.removeAt(0);
 
   @override
   Future<String?> saveImage({
@@ -793,7 +929,12 @@ Future<ui.Image> fakeDecoder(PreviewImage p) async {
   if (p.rgba.length == 4) {
     final r = p.rgba;
     canvas.drawRect(
-      ui.Rect.fromLTWH(r[0] / 255 * w, r[1] / 255 * h, r[2] / 255 * w, r[3] / 255 * h),
+      ui.Rect.fromLTWH(
+        r[0] / 255 * w,
+        r[1] / 255 * h,
+        r[2] / 255 * w,
+        r[3] / 255 * h,
+      ),
       ui.Paint()..color = const ui.Color(0xFFFFFFFF),
     );
     return recorder.endRecording().toImageSync(p.width, p.height);
@@ -802,11 +943,16 @@ Future<ui.Image> fakeDecoder(PreviewImage p) async {
   canvas.drawRect(
     rect,
     ui.Paint()
-      ..shader = ui.Gradient.linear(rect.topCenter, rect.bottomCenter, const [
-        ui.Color(0xFF3F6FA8),
-        ui.Color(0xFFE9B77E),
-        ui.Color(0xFF2E3B2C),
-      ], const [0, 0.62, 0.63]),
+      ..shader = ui.Gradient.linear(
+        rect.topCenter,
+        rect.bottomCenter,
+        const [
+          ui.Color(0xFF3F6FA8),
+          ui.Color(0xFFE9B77E),
+          ui.Color(0xFF2E3B2C),
+        ],
+        const [0, 0.62, 0.63],
+      ),
   );
   canvas.drawCircle(
     ui.Offset(w * 0.7, h * 0.42),

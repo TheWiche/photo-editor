@@ -18,15 +18,36 @@ class TipsCard extends StatelessWidget {
     final desktop = context.isDesktop;
     final tips = <(IconData, String)>[
       desktop
-          ? (Icons.mouse_outlined, 'Rueda: zoom. Arrastra con el botón central o con Espacio pulsado para moverte, con cualquier herramienta.')
-          : (Icons.pinch_outlined, 'Dos dedos para moverte y hacer zoom, con cualquier herramienta.'),
+          ? (
+              Icons.mouse_outlined,
+              'Rueda: zoom. Arrastra con el botón central o con Espacio pulsado para moverte, con cualquier herramienta.',
+            )
+          : (
+              Icons.pinch_outlined,
+              'Dos dedos para moverte y hacer zoom, con cualquier herramienta.',
+            ),
       wide
-          ? (Icons.view_sidebar_outlined, 'Herramientas a la izquierda; ajustes y capas a la derecha.')
-          : (Icons.space_dashboard_outlined, 'Herramientas, ajustes y capas están en la barra inferior.'),
-      (Icons.layers_outlined, 'Pincel, ajustes y movimientos se aplican a la capa seleccionada.'),
+          ? (
+              Icons.view_sidebar_outlined,
+              'Herramientas a la izquierda; ajustes y capas a la derecha.',
+            )
+          : (
+              Icons.space_dashboard_outlined,
+              'Herramientas, ajustes y capas están en la barra inferior.',
+            ),
+      (
+        Icons.layers_outlined,
+        'Pincel, ajustes y movimientos se aplican a la capa seleccionada.',
+      ),
       desktop
-          ? (Icons.keyboard_outlined, 'Ctrl+Z deshace, Ctrl+S guarda el proyecto y Ctrl+E exporta. Cada herramienta tiene su letra: pasa el ratón por encima para verla.')
-          : (Icons.save_outlined, 'Guarda en «Mis proyectos» para seguir más tarde; también se hace una copia automática.'),
+          ? (
+              Icons.keyboard_outlined,
+              'Ctrl+Z deshace, Ctrl+S guarda el proyecto y Ctrl+E exporta. Cada herramienta tiene su letra: pasa el ratón por encima para verla.',
+            )
+          : (
+              Icons.save_outlined,
+              'Guarda en «Mis proyectos» para seguir más tarde; también se hace una copia automática.',
+            ),
     ];
     return Material(
       color: AppColors.panelHigh,
@@ -43,7 +64,11 @@ class TipsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.accent),
+                const Icon(
+                  Icons.lightbulb_outline,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
                 const SizedBox(width: 8),
                 Text('Primeros pasos', style: text.titleSmall),
               ],

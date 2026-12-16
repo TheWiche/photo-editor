@@ -15,7 +15,9 @@ Future<void> flip(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('Ctrl+S asks a name the first time, then saves in place', (t) async {
+  testWidgets('Ctrl+S asks a name the first time, then saves in place', (
+    t,
+  ) async {
     final store = FakeProjectStore();
     final (engine, _) = await pumpApp(t, store: store);
     await openPhoto(t);
@@ -42,7 +44,11 @@ void main() {
     expect(status(t), 'Sin guardar');
     await t.tap(find.widgetWithText(OutlinedButton, 'Guardar'));
     await t.pumpAndSettle();
-    expect(find.text('Guardar proyecto'), findsNothing, reason: 'no name dialog');
+    expect(
+      find.text('Guardar proyecto'),
+      findsNothing,
+      reason: 'no name dialog',
+    );
     expect(store.entries, hasLength(1));
     expect(status(t), 'Guardado');
 
@@ -58,8 +64,11 @@ void main() {
   testWidgets('Mis proyectos: open, rename and delete', (t) async {
     final engine = FakeEngine();
     final store = FakeProjectStore()
-      ..seed('Montaña', engine.seedProject('Montaña'),
-          modified: DateTime(2025, 3, 4, 9, 5))
+      ..seed(
+        'Montaña',
+        engine.seedProject('Montaña'),
+        modified: DateTime(2025, 3, 4, 9, 5),
+      )
       ..seed('Playa', engine.seedProject('Playa', width: 640, height: 480));
     await pumpApp(t, engine: engine, store: store);
 
@@ -133,7 +142,10 @@ void main() {
     final engine = FakeEngine();
     final store = FakeProjectStore()
       ..autosaveData = engine.seedProject('Retrato', width: 500, height: 700)
-      ..autosaveInfo = AutosaveInfo(name: 'retrato.jpg', savedAt: DateTime(2026, 2, 1, 18, 30));
+      ..autosaveInfo = AutosaveInfo(
+        name: 'retrato.jpg',
+        savedAt: DateTime(2026, 2, 1, 18, 30),
+      );
     await pumpApp(t, engine: engine, store: store);
     expect(find.text('Recuperar trabajo sin guardar'), findsOneWidget);
     expect(find.textContaining('«retrato.jpg»'), findsOneWidget);
@@ -149,7 +161,10 @@ void main() {
     final engine = FakeEngine();
     final store = FakeProjectStore()
       ..autosaveData = engine.seedProject('Retrato')
-      ..autosaveInfo = AutosaveInfo(name: 'retrato.jpg', savedAt: DateTime(2026, 2, 1));
+      ..autosaveInfo = AutosaveInfo(
+        name: 'retrato.jpg',
+        savedAt: DateTime(2026, 2, 1),
+      );
     await pumpApp(t, engine: engine, store: store);
     await t.tap(find.text('Descartar'));
     await t.pumpAndSettle();

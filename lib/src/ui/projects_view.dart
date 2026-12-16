@@ -117,9 +117,9 @@ class ProjectsGrid extends StatelessWidget {
               'Aún no has guardado ningún proyecto. Usa «Guardar» en el '
               'editor para conservar capas y texto y seguir más tarde.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textMuted,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
             ),
           );
         }

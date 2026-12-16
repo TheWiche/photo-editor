@@ -653,12 +653,12 @@ fn background_removal_real_model() {
         t.elapsed()
     );
     let spec = &model::BACKGROUND;
-    assert_eq!(last, (spec.size, spec.size));
+    assert_eq!(last, (spec.size(), spec.size()));
     assert_eq!(
         model::installed_path(spec, &dir).as_deref(),
         Some(path.as_path())
     );
-    assert_eq!(model::sha256_file(&path).unwrap(), spec.sha256);
+    assert_eq!(model::sha256_file(&path).unwrap(), spec.files[0].sha256);
 
     // A disc (foreground) on a textured background, 12 MP.
     let (w, h) = (4000u32, 3000u32);
@@ -1982,7 +1982,10 @@ fn magic_eraser_real_model() {
     let t = Instant::now();
     let path = model::download(&model::ERASER, &dir, |_, _| {}).unwrap();
     println!("download/verify: {:?}", t.elapsed());
-    assert_eq!(model::sha256_file(&path).unwrap(), model::ERASER.sha256);
+    assert_eq!(
+        model::sha256_file(&path).unwrap(),
+        model::ERASER.files[0].sha256
+    );
 
     // 12 MP: smooth blue-green gradient with a red disc to erase.
     let (w, h) = (4000u32, 3000u32);
