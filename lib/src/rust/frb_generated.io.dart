@@ -61,6 +61,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Adjustments dco_decode_adjustments(dynamic raw);
 
   @protected
+  AiKind dco_decode_ai_kind(dynamic raw);
+
+  @protected
   BlendMode dco_decode_blend_mode(dynamic raw);
 
   @protected
@@ -71,6 +74,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BrushSettings dco_decode_box_autoadd_brush_settings(dynamic raw);
+
+  @protected
+  Point dco_decode_box_autoadd_point(dynamic raw);
 
   @protected
   PreviewImage dco_decode_box_autoadd_preview_image(dynamic raw);
@@ -136,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<SmartPoint> dco_decode_list_smart_point(dynamic raw);
+
+  @protected
   List<Stroke> dco_decode_list_stroke(dynamic raw);
 
   @protected
@@ -143,6 +152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  Point? dco_decode_opt_box_autoadd_point(dynamic raw);
 
   @protected
   PreviewImage? dco_decode_opt_box_autoadd_preview_image(dynamic raw);
@@ -167,6 +179,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SelectionMode dco_decode_selection_mode(dynamic raw);
+
+  @protected
+  SmartPoint dco_decode_smart_point(dynamic raw);
 
   @protected
   Stroke dco_decode_stroke(dynamic raw);
@@ -231,6 +246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Adjustments sse_decode_adjustments(SseDeserializer deserializer);
 
   @protected
+  AiKind sse_decode_ai_kind(SseDeserializer deserializer);
+
+  @protected
   BlendMode sse_decode_blend_mode(SseDeserializer deserializer);
 
   @protected
@@ -243,6 +261,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BrushSettings sse_decode_box_autoadd_brush_settings(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Point sse_decode_box_autoadd_point(SseDeserializer deserializer);
 
   @protected
   PreviewImage sse_decode_box_autoadd_preview_image(
@@ -310,6 +331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<SmartPoint> sse_decode_list_smart_point(SseDeserializer deserializer);
+
+  @protected
   List<Stroke> sse_decode_list_stroke(SseDeserializer deserializer);
 
   @protected
@@ -317,6 +341,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  Point? sse_decode_opt_box_autoadd_point(SseDeserializer deserializer);
 
   @protected
   PreviewImage? sse_decode_opt_box_autoadd_preview_image(
@@ -343,6 +370,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SelectionMode sse_decode_selection_mode(SseDeserializer deserializer);
+
+  @protected
+  SmartPoint sse_decode_smart_point(SseDeserializer deserializer);
 
   @protected
   Stroke sse_decode_stroke(SseDeserializer deserializer);
@@ -415,6 +445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_adjustments(Adjustments self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ai_kind(AiKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_blend_mode(BlendMode self, SseSerializer serializer);
 
   @protected
@@ -431,6 +464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     BrushSettings self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_point(Point self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_preview_image(
@@ -517,6 +553,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_smart_point(
+    List<SmartPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_stroke(List<Stroke> self, SseSerializer serializer);
 
   @protected
@@ -524,6 +566,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_point(Point? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_preview_image(
@@ -554,6 +599,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_selection_mode(SelectionMode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_smart_point(SmartPoint self, SseSerializer serializer);
 
   @protected
   void sse_encode_stroke(Stroke self, SseSerializer serializer);

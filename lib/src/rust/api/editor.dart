@@ -9,34 +9,36 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `download_model`, `model_info`, `model_path`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
-ModelInfo backgroundModel() =>
-    RustLib.instance.api.crateApiEditorBackgroundModel();
+/// Name, licence and total download size (all files of the model).
+ModelInfo aiModel({required AiKind kind}) =>
+    RustLib.instance.api.crateApiEditorAiModel(kind: kind);
 
-/// Path of the installed model inside `dir`, or `None` when not downloaded.
-String? backgroundModelPath({required String dir}) =>
-    RustLib.instance.api.crateApiEditorBackgroundModelPath(dir: dir);
+/// Path of the installed model inside `dir` (its main file when it has several), or `None`
+/// when it is missing or incomplete.
+String? aiModelPath({required AiKind kind, required String dir}) =>
+    RustLib.instance.api.crateApiEditorAiModelPath(kind: kind, dir: dir);
 
-/// Downloads the model once into `dir`, reporting progress.
-Stream<DownloadProgress> downloadBackgroundModel({required String dir}) =>
-    RustLib.instance.api.crateApiEditorDownloadBackgroundModel(dir: dir);
+/// Downloads the model once into `dir`, reporting progress over all its files.
+Stream<DownloadProgress> downloadAiModel({
+  required AiKind kind,
+  required String dir,
+}) => RustLib.instance.api.crateApiEditorDownloadAiModel(kind: kind, dir: dir);
 
-Future<void> deleteBackgroundModel({required String dir}) =>
-    RustLib.instance.api.crateApiEditorDeleteBackgroundModel(dir: dir);
+Future<void> deleteAiModel({required AiKind kind, required String dir}) =>
+    RustLib.instance.api.crateApiEditorDeleteAiModel(kind: kind, dir: dir);
 
-ModelInfo eraserModel() => RustLib.instance.api.crateApiEditorEraserModel();
+/// Progress (0..1) of the running long AI operation (upscale), readable while it runs.
+double aiProgress() => RustLib.instance.api.crateApiEditorAiProgress();
 
-/// Path of the installed eraser model inside `dir`, or `None` when not downloaded.
-String? eraserModelPath({required String dir}) =>
-    RustLib.instance.api.crateApiEditorEraserModelPath(dir: dir);
-
-Stream<DownloadProgress> downloadEraserModel({required String dir}) =>
-    RustLib.instance.api.crateApiEditorDownloadEraserModel(dir: dir);
-
-Future<void> deleteEraserModel({required String dir}) =>
-    RustLib.instance.api.crateApiEditorDeleteEraserModel(dir: dir);
+/// Asks the running long AI operation to stop. It then returns an error and leaves the
+/// document unchanged.
+void aiCancel() => RustLib.instance.api.crateApiEditorAiCancel();
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>>
 abstract class Editor implements RustOpaqueInterface {
+  /// Adds the depth map of the active image layer as a new greyscale layer (white = near).
+  Future<void> addDepthLayer({required String modelPath});
+
   /// Adds a transparent canvas-sized image layer on top and activates it.
   Future<void> addEmptyLayer();
 
@@ -51,6 +53,9 @@ abstract class Editor implements RustOpaqueInterface {
     required RetouchEffect effect,
     required double strength,
   });
+
+  /// Drops an uncommitted `depth_blur` preview. No-op when there is none.
+  Future<void> cancelDepthBlur();
 
   /// Clone stamp: every painted pixel is copied from the position offset by
   /// (`source_dx`, `source_dy`) in the layer as it was before the stroke.
@@ -74,6 +79,17 @@ abstract class Editor implements RustOpaqueInterface {
 
   /// Makes the selected pixels of the active image layer transparent.
   Future<void> deleteSelection();
+
+  /// Portrait mode on the active image layer: blurs according to the depth distance from
+  /// `focus` (document coordinates; `None` focuses the nearest subject). `strength` 0..1.
+  /// `commit: false` previews without history; `commit: true` adds one undo step. The depth
+  /// map is computed once and reused while only `strength` or `focus` change.
+  Future<void> depthBlur({
+    required double strength,
+    Point? focus,
+    required bool commit,
+    required String modelPath,
+  });
 
   Future<void> deselect();
 
@@ -223,10 +239,22 @@ abstract class Editor implements RustOpaqueInterface {
 
   Future<void> setVisible({required int id, required bool visible});
 
+  /// Smart selection: selects the object indicated by `points` (document coordinates) on the
+  /// visible image and replaces the current selection with it. The UI sends every point of the
+  /// session on each call. `model_path` is `ai_model_path(AiKind::Segment, ..)`.
+  Future<void> smartSelect({
+    required List<SmartPoint> points,
+    required String modelPath,
+  });
+
   /// Small PNG of the composite for project lists.
   Future<Uint8List> thumbnail({required int maxSide});
 
   Future<void> undo();
+
+  /// Upscales the whole document (canvas and every layer) by `factor` (2 or 4) as one undo
+  /// step. Fails with a readable message when the result would exceed the size limits.
+  Future<void> upscale({required int factor, required String modelPath});
 }
 
 /// Non-destructive per-layer adjustments. Sliders range -100..100, 0 = neutral.
@@ -272,6 +300,9 @@ class Adjustments {
           levels == other.levels &&
           hsl == other.hsl;
 }
+
+/// Every downloadable model.
+enum AiKind { background, eraser, segment, upscale, depth }
 
 enum BlendMode { normal, multiply, screen, overlay, darken, lighten }
 
@@ -628,6 +659,28 @@ enum RetouchEffect { blur, pixelate }
 
 /// How a new selection shape combines with the current selection.
 enum SelectionMode { replace, add, subtract, intersect }
+
+/// A click for the smart selection, in document coordinates. `include: false` marks a part that
+/// must stay out of the selection.
+class SmartPoint {
+  final double x;
+  final double y;
+  final bool include;
+
+  const SmartPoint({required this.x, required this.y, required this.include});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ include.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SmartPoint &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          include == other.include;
+}
 
 /// A painted path of the given diameter, in document pixels.
 class Stroke {

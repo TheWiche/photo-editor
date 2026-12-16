@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 657703568;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -699188909;
 
 // Section: executor
 
@@ -48,6 +48,61 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__editor__Editor_add_depth_layer_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Editor_add_depth_layer",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>,
+            >>::sse_decode(&mut deserializer);
+            let api_model_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, true,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let mut api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::editor::Editor::add_depth_layer(
+                            &mut *api_that_guard,
+                            api_model_path,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__editor__Editor_add_empty_layer_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -262,6 +317,58 @@ fn wire__crate__api__editor__Editor_apply_effect_to_selection_impl(
                             api_effect,
                             api_strength,
                         )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__editor__Editor_cancel_depth_blur_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Editor_cancel_depth_blur",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, true,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let mut api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            crate::api::editor::Editor::cancel_depth_blur(&mut *api_that_guard)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -489,6 +596,67 @@ fn wire__crate__api__editor__Editor_delete_selection_impl(
                         let mut api_that_guard = api_that_guard.unwrap();
                         let output_ok =
                             crate::api::editor::Editor::delete_selection(&mut *api_that_guard)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__editor__Editor_depth_blur_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Editor_depth_blur",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>,
+            >>::sse_decode(&mut deserializer);
+            let api_strength = <f32>::sse_decode(&mut deserializer);
+            let api_focus = <Option<crate::api::editor::Point>>::sse_decode(&mut deserializer);
+            let api_commit = <bool>::sse_decode(&mut deserializer);
+            let api_model_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, true,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let mut api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::editor::Editor::depth_blur(
+                            &mut *api_that_guard,
+                            api_strength,
+                            api_focus,
+                            api_commit,
+                            api_model_path,
+                        )?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -2409,6 +2577,63 @@ fn wire__crate__api__editor__Editor_set_visible_impl(
         },
     )
 }
+fn wire__crate__api__editor__Editor_smart_select_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Editor_smart_select",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>,
+            >>::sse_decode(&mut deserializer);
+            let api_points = <Vec<crate::api::editor::SmartPoint>>::sse_decode(&mut deserializer);
+            let api_model_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, true,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let mut api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::editor::Editor::smart_select(
+                            &mut *api_that_guard,
+                            api_points,
+                            api_model_path,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__editor__Editor_thumbnail_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2513,14 +2738,71 @@ fn wire__crate__api__editor__Editor_undo_impl(
         },
     )
 }
-fn wire__crate__api__editor__background_model_impl(
+fn wire__crate__api__editor__Editor_upscale_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Editor_upscale",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>,
+            >>::sse_decode(&mut deserializer);
+            let api_factor = <u32>::sse_decode(&mut deserializer);
+            let api_model_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, true,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let mut api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::editor::Editor::upscale(
+                            &mut *api_that_guard,
+                            api_factor,
+                            api_model_path,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__editor__ai_cancel_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "background_model",
+            debug_name: "ai_cancel",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -2536,20 +2818,22 @@ fn wire__crate__api__editor__background_model_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::editor::background_model())?;
+                let output_ok = Ok::<_, ()>({
+                    crate::api::editor::ai_cancel();
+                })?;
                 std::result::Result::Ok(output_ok)
             })())
         },
     )
 }
-fn wire__crate__api__editor__background_model_path_impl(
+fn wire__crate__api__editor__ai_model_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "background_model_path",
+            debug_name: "ai_model",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -2563,16 +2847,76 @@ fn wire__crate__api__editor__background_model_path_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::editor::AiKind>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::editor::background_model_path(api_dir))?;
+                let output_ok = Ok::<_, ()>(crate::api::editor::ai_model(api_kind))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
     )
 }
-fn wire__crate__api__editor__delete_background_model_impl(
+fn wire__crate__api__editor__ai_model_path_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ai_model_path",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::api::editor::AiKind>::sse_decode(&mut deserializer);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::editor::ai_model_path(api_kind, api_dir))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__editor__ai_progress_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ai_progress",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::editor::ai_progress())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__editor__delete_ai_model_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -2580,7 +2924,7 @@ fn wire__crate__api__editor__delete_background_model_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "delete_background_model",
+            debug_name: "delete_ai_model",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -2594,12 +2938,13 @@ fn wire__crate__api__editor__delete_background_model_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::api::editor::AiKind>::sse_decode(&mut deserializer);
             let api_dir = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::editor::delete_background_model(api_dir)?;
+                        let output_ok = crate::api::editor::delete_ai_model(api_kind, api_dir)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -2607,7 +2952,7 @@ fn wire__crate__api__editor__delete_background_model_impl(
         },
     )
 }
-fn wire__crate__api__editor__delete_eraser_model_impl(
+fn wire__crate__api__editor__download_ai_model_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -2615,7 +2960,7 @@ fn wire__crate__api__editor__delete_eraser_model_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "delete_eraser_model",
+            debug_name: "download_ai_model",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -2629,41 +2974,7 @@ fn wire__crate__api__editor__delete_eraser_model_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_dir = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok = crate::api::editor::delete_eraser_model(api_dir)?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__editor__download_background_model_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "download_background_model",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::api::editor::AiKind>::sse_decode(&mut deserializer);
             let api_dir = <String>::sse_decode(&mut deserializer);
             let api_progress = <StreamSink<
                 crate::api::editor::DownloadProgress,
@@ -2674,110 +2985,11 @@ fn wire__crate__api__editor__download_background_model_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok =
-                            crate::api::editor::download_background_model(api_dir, api_progress)?;
+                            crate::api::editor::download_ai_model(api_kind, api_dir, api_progress)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
             }
-        },
-    )
-}
-fn wire__crate__api__editor__download_eraser_model_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "download_eraser_model",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_dir = <String>::sse_decode(&mut deserializer);
-            let api_progress = <StreamSink<
-                crate::api::editor::DownloadProgress,
-                flutter_rust_bridge::for_generated::SseCodec,
-            >>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok =
-                            crate::api::editor::download_eraser_model(api_dir, api_progress)?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__editor__eraser_model_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "eraser_model",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::editor::eraser_model())?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__editor__eraser_model_path_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "eraser_model_path",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_dir = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::editor::eraser_model_path(api_dir))?;
-                std::result::Result::Ok(output_ok)
-            })())
         },
     )
 }
@@ -2887,6 +3099,21 @@ impl SseDecode for crate::api::editor::Adjustments {
             curve: var_curve,
             levels: var_levels,
             hsl: var_hsl,
+        };
+    }
+}
+
+impl SseDecode for crate::api::editor::AiKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::editor::AiKind::Background,
+            1 => crate::api::editor::AiKind::Eraser,
+            2 => crate::api::editor::AiKind::Segment,
+            3 => crate::api::editor::AiKind::Upscale,
+            4 => crate::api::editor::AiKind::Depth,
+            _ => unreachable!("Invalid variant for AiKind: {}", inner),
         };
     }
 }
@@ -3148,6 +3375,18 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::editor::SmartPoint> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::editor::SmartPoint>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::editor::Stroke> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3179,6 +3418,17 @@ impl SseDecode for Option<String> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<String>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::editor::Point> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::editor::Point>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -3283,6 +3533,20 @@ impl SseDecode for crate::api::editor::SelectionMode {
     }
 }
 
+impl SseDecode for crate::api::editor::SmartPoint {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f32>::sse_decode(deserializer);
+        let mut var_y = <f32>::sse_decode(deserializer);
+        let mut var_include = <bool>::sse_decode(deserializer);
+        return crate::api::editor::SmartPoint {
+            x: var_x,
+            y: var_y,
+            include: var_include,
+        };
+    }
+}
+
 impl SseDecode for crate::api::editor::Stroke {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3369,123 +3633,121 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => {
+            wire__crate__api__editor__Editor_add_depth_layer_impl(port, ptr, rust_vec_len, data_len)
+        }
+        2 => {
             wire__crate__api__editor__Editor_add_empty_layer_impl(port, ptr, rust_vec_len, data_len)
         }
-        2 => wire__crate__api__editor__Editor_add_layer_impl(port, ptr, rust_vec_len, data_len),
-        3 => {
+        3 => wire__crate__api__editor__Editor_add_layer_impl(port, ptr, rust_vec_len, data_len),
+        4 => {
             wire__crate__api__editor__Editor_add_text_layer_impl(port, ptr, rust_vec_len, data_len)
         }
-        4 => wire__crate__api__editor__Editor_apply_effect_to_selection_impl(
+        5 => wire__crate__api__editor__Editor_apply_effect_to_selection_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        5 => wire__crate__api__editor__Editor_clone_stroke_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__editor__Editor_copy_selection_to_layer_impl(
+        6 => wire__crate__api__editor__Editor_cancel_depth_blur_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => wire__crate__api__editor__Editor_crop_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__editor__Editor_delete_selection_impl(
+        7 => wire__crate__api__editor__Editor_clone_stroke_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__editor__Editor_copy_selection_to_layer_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => wire__crate__api__editor__Editor_deselect_impl(port, ptr, rust_vec_len, data_len),
-        10 => {
+        9 => wire__crate__api__editor__Editor_crop_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__editor__Editor_delete_selection_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        11 => wire__crate__api__editor__Editor_depth_blur_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__editor__Editor_deselect_impl(port, ptr, rust_vec_len, data_len),
+        13 => {
             wire__crate__api__editor__Editor_duplicate_layer_impl(port, ptr, rust_vec_len, data_len)
         }
-        11 => {
+        14 => {
             wire__crate__api__editor__Editor_effect_stroke_impl(port, ptr, rust_vec_len, data_len)
         }
-        12 => {
+        15 => {
             wire__crate__api__editor__Editor_erase_with_ai_impl(port, ptr, rust_vec_len, data_len)
         }
-        13 => wire__crate__api__editor__Editor_export_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__editor__Editor_feather_selection_impl(
+        16 => wire__crate__api__editor__Editor_export_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__editor__Editor_feather_selection_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__editor__Editor_flip_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__editor__Editor_heal_stroke_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__editor__Editor_histogram_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__editor__Editor_invert_selection_impl(
+        18 => wire__crate__api__editor__Editor_flip_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__editor__Editor_heal_stroke_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__editor__Editor_histogram_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__editor__Editor_invert_selection_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => wire__crate__api__editor__Editor_move_layer_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__editor__Editor_open_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__editor__Editor_open_project_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__editor__Editor_paint_stroke_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__editor__Editor_redo_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__editor__Editor_remove_background_impl(
+        23 => wire__crate__api__editor__Editor_move_layer_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__editor__Editor_open_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__editor__Editor_open_project_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__editor__Editor_paint_stroke_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__editor__Editor_redo_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__editor__Editor_remove_background_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => wire__crate__api__editor__Editor_remove_layer_impl(port, ptr, rust_vec_len, data_len),
-        27 => {
+        29 => wire__crate__api__editor__Editor_remove_layer_impl(port, ptr, rust_vec_len, data_len),
+        30 => {
             wire__crate__api__editor__Editor_render_preview_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__editor__Editor_rotate90_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__editor__Editor_save_project_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__editor__Editor_select_all_impl(port, ptr, rust_vec_len, data_len),
-        31 => {
+        31 => wire__crate__api__editor__Editor_rotate90_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__editor__Editor_save_project_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__editor__Editor_select_all_impl(port, ptr, rust_vec_len, data_len),
+        34 => {
             wire__crate__api__editor__Editor_select_ellipse_impl(port, ptr, rust_vec_len, data_len)
         }
-        32 => {
+        35 => {
             wire__crate__api__editor__Editor_select_polygon_impl(port, ptr, rust_vec_len, data_len)
         }
-        33 => wire__crate__api__editor__Editor_select_rect_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__editor__Editor_select_wand_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        36 => wire__crate__api__editor__Editor_select_rect_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__editor__Editor_select_wand_impl(port, ptr, rust_vec_len, data_len),
+        38 => {
             wire__crate__api__editor__Editor_selection_mask_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__editor__Editor_set_active_impl(port, ptr, rust_vec_len, data_len),
-        37 => {
+        39 => wire__crate__api__editor__Editor_set_active_impl(port, ptr, rust_vec_len, data_len),
+        40 => {
             wire__crate__api__editor__Editor_set_adjustments_impl(port, ptr, rust_vec_len, data_len)
         }
-        38 => wire__crate__api__editor__Editor_set_blend_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__editor__Editor_set_layer_position_impl(
+        41 => wire__crate__api__editor__Editor_set_blend_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__editor__Editor_set_layer_position_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        40 => {
+        43 => {
             wire__crate__api__editor__Editor_set_layer_scale_impl(port, ptr, rust_vec_len, data_len)
         }
-        41 => wire__crate__api__editor__Editor_set_opacity_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__editor__Editor_set_text_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__editor__Editor_set_visible_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__editor__Editor_thumbnail_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__editor__Editor_undo_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__editor__delete_background_model_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        49 => wire__crate__api__editor__delete_eraser_model_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__editor__download_background_model_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        51 => {
-            wire__crate__api__editor__download_eraser_model_impl(port, ptr, rust_vec_len, data_len)
-        }
-        54 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__editor__Editor_set_opacity_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__editor__Editor_set_text_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__editor__Editor_set_visible_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__editor__Editor_smart_select_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__editor__Editor_thumbnail_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__editor__Editor_undo_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__editor__Editor_upscale_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__editor__delete_ai_model_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__editor__download_ai_model_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3498,11 +3760,11 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        18 => wire__crate__api__editor__Editor_info_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__editor__background_model_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__editor__background_model_path_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__editor__eraser_model_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__editor__eraser_model_path_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__editor__Editor_info_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__editor__ai_cancel_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__editor__ai_model_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__editor__ai_model_path_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__editor__ai_progress_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3546,6 +3808,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::editor::Adjustments>
     for crate::api::editor::Adjustments
 {
     fn into_into_dart(self) -> crate::api::editor::Adjustments {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::editor::AiKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Background => 0.into_dart(),
+            Self::Eraser => 1.into_dart(),
+            Self::Segment => 2.into_dart(),
+            Self::Upscale => 3.into_dart(),
+            Self::Depth => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::editor::AiKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::editor::AiKind> for crate::api::editor::AiKind {
+    fn into_into_dart(self) -> crate::api::editor::AiKind {
         self
     }
 }
@@ -3885,6 +4166,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::editor::SelectionMode>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::editor::SmartPoint {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.include.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::editor::SmartPoint
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::editor::SmartPoint>
+    for crate::api::editor::SmartPoint
+{
+    fn into_into_dart(self) -> crate::api::editor::SmartPoint {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::editor::Stroke {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3995,6 +4298,25 @@ impl SseEncode for crate::api::editor::Adjustments {
         <Vec<crate::api::editor::CurvePoint>>::sse_encode(self.curve, serializer);
         <crate::api::editor::Levels>::sse_encode(self.levels, serializer);
         <Vec<crate::api::editor::HslShift>>::sse_encode(self.hsl, serializer);
+    }
+}
+
+impl SseEncode for crate::api::editor::AiKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::editor::AiKind::Background => 0,
+                crate::api::editor::AiKind::Eraser => 1,
+                crate::api::editor::AiKind::Segment => 2,
+                crate::api::editor::AiKind::Upscale => 3,
+                crate::api::editor::AiKind::Depth => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -4209,6 +4531,16 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::editor::SmartPoint> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::editor::SmartPoint>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::editor::Stroke> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4234,6 +4566,16 @@ impl SseEncode for Option<String> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::editor::Point> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::editor::Point>::sse_encode(value, serializer);
         }
     }
 }
@@ -4326,6 +4668,15 @@ impl SseEncode for crate::api::editor::SelectionMode {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::editor::SmartPoint {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.x, serializer);
+        <f32>::sse_encode(self.y, serializer);
+        <bool>::sse_encode(self.include, serializer);
     }
 }
 

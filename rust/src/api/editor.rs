@@ -468,6 +468,43 @@ impl Editor {
         let cut = background::cut_out(&pixels, Path::new(&model_path))?;
         self.doc.replace_pixels(id, cut)
     }
+
+    /// Smart selection: selects the object indicated by `points` (document coordinates) on the
+    /// visible image and replaces the current selection with it. The UI sends every point of the
+    /// session on each call. `model_path` is `ai_model_path(AiKind::Segment, ..)`.
+    pub fn smart_select(&mut self, points: Vec<SmartPoint>, model_path: String) -> Result<()> {
+        todo!()
+    }
+
+    /// Upscales the whole document (canvas and every layer) by `factor` (2 or 4) as one undo
+    /// step. Fails with a readable message when the result would exceed the size limits.
+    pub fn upscale(&mut self, factor: u32, model_path: String) -> Result<()> {
+        todo!()
+    }
+
+    /// Portrait mode on the active image layer: blurs according to the depth distance from
+    /// `focus` (document coordinates; `None` focuses the nearest subject). `strength` 0..1.
+    /// `commit: false` previews without history; `commit: true` adds one undo step. The depth
+    /// map is computed once and reused while only `strength` or `focus` change.
+    pub fn depth_blur(
+        &mut self,
+        strength: f32,
+        focus: Option<Point>,
+        commit: bool,
+        model_path: String,
+    ) -> Result<()> {
+        todo!()
+    }
+
+    /// Drops an uncommitted `depth_blur` preview. No-op when there is none.
+    pub fn cancel_depth_blur(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    /// Adds the depth map of the active image layer as a new greyscale layer (white = near).
+    pub fn add_depth_layer(&mut self, model_path: String) -> Result<()> {
+        todo!()
+    }
 }
 
 pub struct ModelInfo {
@@ -505,44 +542,58 @@ fn download_model(
     Ok(())
 }
 
-#[frb(sync)]
-pub fn background_model() -> ModelInfo {
-    model_info(&model::BACKGROUND)
+/// Every downloadable model.
+pub enum AiKind {
+    Background,
+    Eraser,
+    Segment,
+    Upscale,
+    Depth,
 }
 
-/// Path of the installed model inside `dir`, or `None` when not downloaded.
-#[frb(sync)]
-pub fn background_model_path(dir: String) -> Option<String> {
-    model_path(&model::BACKGROUND, &dir)
+/// A click for the smart selection, in document coordinates. `include: false` marks a part that
+/// must stay out of the selection.
+pub struct SmartPoint {
+    pub x: f32,
+    pub y: f32,
+    pub include: bool,
 }
 
-/// Downloads the model once into `dir`, reporting progress.
-pub fn download_background_model(
+/// Name, licence and total download size (all files of the model).
+#[frb(sync)]
+pub fn ai_model(kind: AiKind) -> ModelInfo {
+    todo!()
+}
+
+/// Path of the installed model inside `dir` (its main file when it has several), or `None`
+/// when it is missing or incomplete.
+#[frb(sync)]
+pub fn ai_model_path(kind: AiKind, dir: String) -> Option<String> {
+    todo!()
+}
+
+/// Downloads the model once into `dir`, reporting progress over all its files.
+pub fn download_ai_model(
+    kind: AiKind,
     dir: String,
     progress: StreamSink<DownloadProgress>,
 ) -> Result<()> {
-    download_model(&model::BACKGROUND, &dir, progress)
+    todo!()
 }
 
-pub fn delete_background_model(dir: String) -> Result<()> {
-    model::delete(&model::BACKGROUND, Path::new(&dir))
+pub fn delete_ai_model(kind: AiKind, dir: String) -> Result<()> {
+    todo!()
 }
 
+/// Progress (0..1) of the running long AI operation (upscale), readable while it runs.
 #[frb(sync)]
-pub fn eraser_model() -> ModelInfo {
-    model_info(&model::ERASER)
+pub fn ai_progress() -> f32 {
+    todo!()
 }
 
-/// Path of the installed eraser model inside `dir`, or `None` when not downloaded.
+/// Asks the running long AI operation to stop. It then returns an error and leaves the
+/// document unchanged.
 #[frb(sync)]
-pub fn eraser_model_path(dir: String) -> Option<String> {
-    model_path(&model::ERASER, &dir)
-}
-
-pub fn download_eraser_model(dir: String, progress: StreamSink<DownloadProgress>) -> Result<()> {
-    download_model(&model::ERASER, &dir, progress)
-}
-
-pub fn delete_eraser_model(dir: String) -> Result<()> {
-    model::delete(&model::ERASER, Path::new(&dir))
+pub fn ai_cancel() {
+    todo!()
 }

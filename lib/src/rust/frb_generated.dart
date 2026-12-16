@@ -66,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 657703568;
+  int get rustContentHash => -699188909;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -78,6 +78,11 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<void> crateApiEditorEditorAddDepthLayer({
+    required Editor that,
+    required String modelPath,
+  });
+
   Future<void> crateApiEditorEditorAddEmptyLayer({required Editor that});
 
   Future<void> crateApiEditorEditorAddLayer({
@@ -96,6 +101,8 @@ abstract class RustLibApi extends BaseApi {
     required RetouchEffect effect,
     required double strength,
   });
+
+  Future<void> crateApiEditorEditorCancelDepthBlur({required Editor that});
 
   Future<void> crateApiEditorEditorCloneStroke({
     required Editor that,
@@ -116,6 +123,14 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiEditorEditorDeleteSelection({required Editor that});
+
+  Future<void> crateApiEditorEditorDepthBlur({
+    required Editor that,
+    required double strength,
+    Point? focus,
+    required bool commit,
+    required String modelPath,
+  });
 
   Future<void> crateApiEditorEditorDeselect({required Editor that});
 
@@ -302,6 +317,12 @@ abstract class RustLibApi extends BaseApi {
     required bool visible,
   });
 
+  Future<void> crateApiEditorEditorSmartSelect({
+    required Editor that,
+    required List<SmartPoint> points,
+    required String modelPath,
+  });
+
   Future<Uint8List> crateApiEditorEditorThumbnail({
     required Editor that,
     required int maxSide,
@@ -309,25 +330,32 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiEditorEditorUndo({required Editor that});
 
-  ModelInfo crateApiEditorBackgroundModel();
+  Future<void> crateApiEditorEditorUpscale({
+    required Editor that,
+    required int factor,
+    required String modelPath,
+  });
 
-  String? crateApiEditorBackgroundModelPath({required String dir});
+  void crateApiEditorAiCancel();
 
-  Future<void> crateApiEditorDeleteBackgroundModel({required String dir});
+  ModelInfo crateApiEditorAiModel({required AiKind kind});
 
-  Future<void> crateApiEditorDeleteEraserModel({required String dir});
-
-  Stream<DownloadProgress> crateApiEditorDownloadBackgroundModel({
+  String? crateApiEditorAiModelPath({
+    required AiKind kind,
     required String dir,
   });
 
-  Stream<DownloadProgress> crateApiEditorDownloadEraserModel({
+  double crateApiEditorAiProgress();
+
+  Future<void> crateApiEditorDeleteAiModel({
+    required AiKind kind,
     required String dir,
   });
 
-  ModelInfo crateApiEditorEraserModel();
-
-  String? crateApiEditorEraserModelPath({required String dir});
+  Stream<DownloadProgress> crateApiEditorDownloadAiModel({
+    required AiKind kind,
+    required String dir,
+  });
 
   Future<void> crateApiSimpleInitApp();
 
@@ -347,6 +375,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  Future<void> crateApiEditorEditorAddDepthLayer({
+    required Editor that,
+    required String modelPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_String(modelPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorAddDepthLayerConstMeta,
+        argValues: [that, modelPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorAddDepthLayerConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_add_depth_layer",
+        argNames: ["that", "modelPath"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorAddEmptyLayer({required Editor that}) {
     return handler.executeNormal(
       NormalTask(
@@ -359,7 +425,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 2,
             port: port_,
           );
         },
@@ -399,7 +465,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 3,
             port: port_,
           );
         },
@@ -437,7 +503,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 4,
             port: port_,
           );
         },
@@ -477,7 +543,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 5,
             port: port_,
           );
         },
@@ -496,6 +562,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "Editor_apply_effect_to_selection",
         argNames: ["that", "effect", "strength"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorCancelDepthBlur({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorCancelDepthBlurConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorCancelDepthBlurConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_cancel_depth_blur",
+        argNames: ["that"],
       );
 
   @override
@@ -521,7 +621,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 7,
             port: port_,
           );
         },
@@ -557,7 +657,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 8,
             port: port_,
           );
         },
@@ -601,7 +701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 9,
             port: port_,
           );
         },
@@ -634,7 +734,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 10,
             port: port_,
           );
         },
@@ -656,6 +756,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiEditorEditorDepthBlur({
+    required Editor that,
+    required double strength,
+    Point? focus,
+    required bool commit,
+    required String modelPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_f_32(strength, serializer);
+          sse_encode_opt_box_autoadd_point(focus, serializer);
+          sse_encode_bool(commit, serializer);
+          sse_encode_String(modelPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorDepthBlurConstMeta,
+        argValues: [that, strength, focus, commit, modelPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorDepthBlurConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_depth_blur",
+        argNames: ["that", "strength", "focus", "commit", "modelPath"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorDeselect({required Editor that}) {
     return handler.executeNormal(
       NormalTask(
@@ -668,7 +812,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 12,
             port: port_,
           );
         },
@@ -703,7 +847,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 13,
             port: port_,
           );
         },
@@ -747,7 +891,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 14,
             port: port_,
           );
         },
@@ -787,7 +931,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 15,
             port: port_,
           );
         },
@@ -827,7 +971,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 16,
             port: port_,
           );
         },
@@ -864,7 +1008,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 17,
             port: port_,
           );
         },
@@ -902,7 +1046,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 18,
             port: port_,
           );
         },
@@ -945,7 +1089,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 19,
             port: port_,
           );
         },
@@ -983,7 +1127,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 20,
             port: port_,
           );
         },
@@ -1014,7 +1158,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_doc_info,
@@ -1043,7 +1187,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1083,7 +1227,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1118,7 +1262,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1149,7 +1293,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1192,7 +1336,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1226,7 +1370,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1261,7 +1405,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1299,7 +1443,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1337,7 +1481,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1375,7 +1519,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1409,7 +1553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1440,7 +1584,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1477,7 +1621,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1517,7 +1661,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1557,7 +1701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1603,7 +1747,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1641,7 +1785,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1679,7 +1823,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1721,7 +1865,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1761,7 +1905,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 41,
             port: port_,
           );
         },
@@ -1805,7 +1949,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1847,7 +1991,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1889,7 +2033,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1931,7 +2075,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1971,7 +2115,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1993,6 +2137,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiEditorEditorSmartSelect({
+    required Editor that,
+    required List<SmartPoint> points,
+    required String modelPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_list_smart_point(points, serializer);
+          sse_encode_String(modelPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 47,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSmartSelectConstMeta,
+        argValues: [that, points, modelPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSmartSelectConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_smart_select",
+        argNames: ["that", "points", "modelPath"],
+      );
+
+  @override
   Future<Uint8List> crateApiEditorEditorThumbnail({
     required Editor that,
     required int maxSide,
@@ -2009,7 +2193,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 48,
             port: port_,
           );
         },
@@ -2043,7 +2227,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 49,
             port: port_,
           );
         },
@@ -2062,216 +2246,100 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "Editor_undo", argNames: ["that"]);
 
   @override
-  ModelInfo crateApiEditorBackgroundModel() {
+  Future<void> crateApiEditorEditorUpscale({
+    required Editor that,
+    required int factor,
+    required String modelPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(factor, serializer);
+          sse_encode_String(modelPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 50,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorUpscaleConstMeta,
+        argValues: [that, factor, modelPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorUpscaleConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_upscale",
+        argNames: ["that", "factor", "modelPath"],
+      );
+
+  @override
+  void crateApiEditorAiCancel() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_model_info,
+          decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiEditorBackgroundModelConstMeta,
+        constMeta: kCrateApiEditorAiCancelConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiEditorBackgroundModelConstMeta =>
-      const TaskConstMeta(debugName: "background_model", argNames: []);
+  TaskConstMeta get kCrateApiEditorAiCancelConstMeta =>
+      const TaskConstMeta(debugName: "ai_cancel", argNames: []);
 
   @override
-  String? crateApiEditorBackgroundModelPath({required String dir}) {
+  ModelInfo crateApiEditorAiModel({required AiKind kind}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dir, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiEditorBackgroundModelPathConstMeta,
-        argValues: [dir],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiEditorBackgroundModelPathConstMeta =>
-      const TaskConstMeta(
-        debugName: "background_model_path",
-        argNames: ["dir"],
-      );
-
-  @override
-  Future<void> crateApiEditorDeleteBackgroundModel({required String dir}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 48,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiEditorDeleteBackgroundModelConstMeta,
-        argValues: [dir],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiEditorDeleteBackgroundModelConstMeta =>
-      const TaskConstMeta(
-        debugName: "delete_background_model",
-        argNames: ["dir"],
-      );
-
-  @override
-  Future<void> crateApiEditorDeleteEraserModel({required String dir}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 49,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiEditorDeleteEraserModelConstMeta,
-        argValues: [dir],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiEditorDeleteEraserModelConstMeta =>
-      const TaskConstMeta(debugName: "delete_eraser_model", argNames: ["dir"]);
-
-  @override
-  Stream<DownloadProgress> crateApiEditorDownloadBackgroundModel({
-    required String dir,
-  }) {
-    final progress = RustStreamSink<DownloadProgress>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_String(dir, serializer);
-            sse_encode_StreamSink_download_progress_Sse(progress, serializer);
-            pdeCallFfi(
-              generalizedFrbRustBinding,
-              serializer,
-              funcId: 50,
-              port: port_,
-            );
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: sse_decode_AnyhowException,
-          ),
-          constMeta: kCrateApiEditorDownloadBackgroundModelConstMeta,
-          argValues: [dir, progress],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return progress.stream;
-  }
-
-  TaskConstMeta get kCrateApiEditorDownloadBackgroundModelConstMeta =>
-      const TaskConstMeta(
-        debugName: "download_background_model",
-        argNames: ["dir", "progress"],
-      );
-
-  @override
-  Stream<DownloadProgress> crateApiEditorDownloadEraserModel({
-    required String dir,
-  }) {
-    final progress = RustStreamSink<DownloadProgress>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_String(dir, serializer);
-            sse_encode_StreamSink_download_progress_Sse(progress, serializer);
-            pdeCallFfi(
-              generalizedFrbRustBinding,
-              serializer,
-              funcId: 51,
-              port: port_,
-            );
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: sse_decode_AnyhowException,
-          ),
-          constMeta: kCrateApiEditorDownloadEraserModelConstMeta,
-          argValues: [dir, progress],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return progress.stream;
-  }
-
-  TaskConstMeta get kCrateApiEditorDownloadEraserModelConstMeta =>
-      const TaskConstMeta(
-        debugName: "download_eraser_model",
-        argNames: ["dir", "progress"],
-      );
-
-  @override
-  ModelInfo crateApiEditorEraserModel() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_ai_kind(kind, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_model_info,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiEditorEraserModelConstMeta,
-        argValues: [],
+        constMeta: kCrateApiEditorAiModelConstMeta,
+        argValues: [kind],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiEditorEraserModelConstMeta =>
-      const TaskConstMeta(debugName: "eraser_model", argNames: []);
+  TaskConstMeta get kCrateApiEditorAiModelConstMeta =>
+      const TaskConstMeta(debugName: "ai_model", argNames: ["kind"]);
 
   @override
-  String? crateApiEditorEraserModelPath({required String dir}) {
+  String? crateApiEditorAiModelPath({
+    required AiKind kind,
+    required String dir,
+  }) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_ai_kind(kind, serializer);
           sse_encode_String(dir, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
         },
@@ -2279,15 +2347,114 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_opt_String,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiEditorEraserModelPathConstMeta,
-        argValues: [dir],
+        constMeta: kCrateApiEditorAiModelPathConstMeta,
+        argValues: [kind, dir],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiEditorEraserModelPathConstMeta =>
-      const TaskConstMeta(debugName: "eraser_model_path", argNames: ["dir"]);
+  TaskConstMeta get kCrateApiEditorAiModelPathConstMeta => const TaskConstMeta(
+    debugName: "ai_model_path",
+    argNames: ["kind", "dir"],
+  );
+
+  @override
+  double crateApiEditorAiProgress() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_f_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiEditorAiProgressConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorAiProgressConstMeta =>
+      const TaskConstMeta(debugName: "ai_progress", argNames: []);
+
+  @override
+  Future<void> crateApiEditorDeleteAiModel({
+    required AiKind kind,
+    required String dir,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_ai_kind(kind, serializer);
+          sse_encode_String(dir, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 55,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorDeleteAiModelConstMeta,
+        argValues: [kind, dir],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorDeleteAiModelConstMeta =>
+      const TaskConstMeta(
+        debugName: "delete_ai_model",
+        argNames: ["kind", "dir"],
+      );
+
+  @override
+  Stream<DownloadProgress> crateApiEditorDownloadAiModel({
+    required AiKind kind,
+    required String dir,
+  }) {
+    final progress = RustStreamSink<DownloadProgress>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_ai_kind(kind, serializer);
+            sse_encode_String(dir, serializer);
+            sse_encode_StreamSink_download_progress_Sse(progress, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 56,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiEditorDownloadAiModelConstMeta,
+          argValues: [kind, dir, progress],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return progress.stream;
+  }
+
+  TaskConstMeta get kCrateApiEditorDownloadAiModelConstMeta =>
+      const TaskConstMeta(
+        debugName: "download_ai_model",
+        argNames: ["kind", "dir", "progress"],
+      );
 
   @override
   Future<void> crateApiSimpleInitApp() {
@@ -2298,7 +2465,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 57,
             port: port_,
           );
         },
@@ -2397,6 +2564,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AiKind dco_decode_ai_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AiKind.values[raw as int];
+  }
+
+  @protected
   BlendMode dco_decode_blend_mode(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return BlendMode.values[raw as int];
@@ -2418,6 +2591,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BrushSettings dco_decode_box_autoadd_brush_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_brush_settings(raw);
+  }
+
+  @protected
+  Point dco_decode_box_autoadd_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_point(raw);
   }
 
   @protected
@@ -2607,6 +2786,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SmartPoint> dco_decode_list_smart_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_smart_point).toList();
+  }
+
+  @protected
   List<Stroke> dco_decode_list_stroke(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_stroke).toList();
@@ -2629,6 +2814,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  Point? dco_decode_opt_box_autoadd_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_point(raw);
   }
 
   @protected
@@ -2695,6 +2886,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SelectionMode dco_decode_selection_mode(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SelectionMode.values[raw as int];
+  }
+
+  @protected
+  SmartPoint dco_decode_smart_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SmartPoint(
+      x: dco_decode_f_32(arr[0]),
+      y: dco_decode_f_32(arr[1]),
+      include: dco_decode_bool(arr[2]),
+    );
   }
 
   @protected
@@ -2850,6 +3054,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AiKind sse_decode_ai_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return AiKind.values[inner];
+  }
+
+  @protected
   BlendMode sse_decode_blend_mode(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -2874,6 +3085,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_brush_settings(deserializer));
+  }
+
+  @protected
+  Point sse_decode_box_autoadd_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_point(deserializer));
   }
 
   @protected
@@ -3101,6 +3318,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SmartPoint> sse_decode_list_smart_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SmartPoint>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_smart_point(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<Stroke> sse_decode_list_stroke(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3131,6 +3360,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Point? sse_decode_opt_box_autoadd_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_point(deserializer));
     } else {
       return null;
     }
@@ -3210,6 +3450,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return SelectionMode.values[inner];
+  }
+
+  @protected
+  SmartPoint sse_decode_smart_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_32(deserializer);
+    var var_y = sse_decode_f_32(deserializer);
+    var var_include = sse_decode_bool(deserializer);
+    return SmartPoint(x: var_x, y: var_y, include: var_include);
   }
 
   @protected
@@ -3369,6 +3618,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ai_kind(AiKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_blend_mode(BlendMode self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -3396,6 +3651,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_brush_settings(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_point(Point self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_point(self, serializer);
   }
 
   @protected
@@ -3597,6 +3858,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_smart_point(
+    List<SmartPoint> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_smart_point(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_stroke(List<Stroke> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -3620,6 +3893,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_point(Point? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_point(self, serializer);
     }
   }
 
@@ -3696,6 +3979,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_smart_point(SmartPoint self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.x, serializer);
+    sse_encode_f_32(self.y, serializer);
+    sse_encode_bool(self.include, serializer);
+  }
+
+  @protected
   void sse_encode_stroke(Stroke self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_point(self.points, serializer);
@@ -3767,6 +4058,12 @@ class EditorImpl extends RustOpaque implements Editor {
         RustLib.instance.api.rust_arc_decrement_strong_count_EditorPtr,
   );
 
+  /// Adds the depth map of the active image layer as a new greyscale layer (white = near).
+  Future<void> addDepthLayer({required String modelPath}) => RustLib
+      .instance
+      .api
+      .crateApiEditorEditorAddDepthLayer(that: this, modelPath: modelPath);
+
   /// Adds a transparent canvas-sized image layer on top and activates it.
   Future<void> addEmptyLayer() =>
       RustLib.instance.api.crateApiEditorEditorAddEmptyLayer(that: this);
@@ -3792,6 +4089,10 @@ class EditorImpl extends RustOpaque implements Editor {
     effect: effect,
     strength: strength,
   );
+
+  /// Drops an uncommitted `depth_blur` preview. No-op when there is none.
+  Future<void> cancelDepthBlur() =>
+      RustLib.instance.api.crateApiEditorEditorCancelDepthBlur(that: this);
 
   /// Clone stamp: every painted pixel is copied from the position offset by
   /// (`source_dx`, `source_dy`) in the layer as it was before the stroke.
@@ -3829,6 +4130,23 @@ class EditorImpl extends RustOpaque implements Editor {
   /// Makes the selected pixels of the active image layer transparent.
   Future<void> deleteSelection() =>
       RustLib.instance.api.crateApiEditorEditorDeleteSelection(that: this);
+
+  /// Portrait mode on the active image layer: blurs according to the depth distance from
+  /// `focus` (document coordinates; `None` focuses the nearest subject). `strength` 0..1.
+  /// `commit: false` previews without history; `commit: true` adds one undo step. The depth
+  /// map is computed once and reused while only `strength` or `focus` change.
+  Future<void> depthBlur({
+    required double strength,
+    Point? focus,
+    required bool commit,
+    required String modelPath,
+  }) => RustLib.instance.api.crateApiEditorEditorDepthBlur(
+    that: this,
+    strength: strength,
+    focus: focus,
+    commit: commit,
+    modelPath: modelPath,
+  );
 
   Future<void> deselect() =>
       RustLib.instance.api.crateApiEditorEditorDeselect(that: this);
@@ -4075,10 +4393,31 @@ class EditorImpl extends RustOpaque implements Editor {
       .api
       .crateApiEditorEditorSetVisible(that: this, id: id, visible: visible);
 
+  /// Smart selection: selects the object indicated by `points` (document coordinates) on the
+  /// visible image and replaces the current selection with it. The UI sends every point of the
+  /// session on each call. `model_path` is `ai_model_path(AiKind::Segment, ..)`.
+  Future<void> smartSelect({
+    required List<SmartPoint> points,
+    required String modelPath,
+  }) => RustLib.instance.api.crateApiEditorEditorSmartSelect(
+    that: this,
+    points: points,
+    modelPath: modelPath,
+  );
+
   /// Small PNG of the composite for project lists.
   Future<Uint8List> thumbnail({required int maxSide}) => RustLib.instance.api
       .crateApiEditorEditorThumbnail(that: this, maxSide: maxSide);
 
   Future<void> undo() =>
       RustLib.instance.api.crateApiEditorEditorUndo(that: this);
+
+  /// Upscales the whole document (canvas and every layer) by `factor` (2 or 4) as one undo
+  /// step. Fails with a readable message when the result would exceed the size limits.
+  Future<void> upscale({required int factor, required String modelPath}) =>
+      RustLib.instance.api.crateApiEditorEditorUpscale(
+        that: this,
+        factor: factor,
+        modelPath: modelPath,
+      );
 }
