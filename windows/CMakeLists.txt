@@ -87,6 +87,53 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# === ONNX Runtime (background removal) ===
+# The Rust engine loads onnxruntime.dll at runtime (ort "load-dynamic") from the exe directory.
+# Use the DirectML build plus a matching DirectML.dll: System32 has older copies of both.
+# Packages are downloaded once per build directory and verified by SHA-256.
+set(ORT_DML_VERSION "1.24.4")
+set(ORT_DML_SHA256 "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681")
+set(DIRECTML_VERSION "1.15.4")
+set(DIRECTML_SHA256 "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9")
+set(ORT_DEPS_DIR "${CMAKE_BINARY_DIR}/onnxruntime")
+
+function(fetch_nuget_files id version sha256 out_subdir)
+  set(dest "${ORT_DEPS_DIR}/${out_subdir}")
+  if(EXISTS "${dest}/.complete")
+    return()
+  endif()
+  string(TOLOWER "${id}" id_lower)
+  set(pkg "${ORT_DEPS_DIR}/${id_lower}.${version}.nupkg")
+  message(STATUS "Downloading ${id} ${version}")
+  file(DOWNLOAD
+    "https://api.nuget.org/v3-flatcontainer/${id_lower}/${version}/${id_lower}.${version}.nupkg"
+    "${pkg}" EXPECTED_HASH SHA256=${sha256} TLS_VERIFY ON STATUS status)
+  list(GET status 0 code)
+  if(NOT code EQUAL 0)
+    file(REMOVE "${pkg}")
+    message(FATAL_ERROR "Download of ${id} ${version} failed: ${status}")
+  endif()
+  file(ARCHIVE_EXTRACT INPUT "${pkg}" DESTINATION "${dest}" PATTERNS ${ARGN})
+  file(REMOVE "${pkg}")
+  file(WRITE "${dest}/.complete" "${version}")
+endfunction()
+
+fetch_nuget_files(Microsoft.ML.OnnxRuntime.DirectML ${ORT_DML_VERSION} ${ORT_DML_SHA256}
+  "ort-${ORT_DML_VERSION}"
+  "runtimes/win-x64/native/onnxruntime.dll"
+  "runtimes/win-x64/native/onnxruntime_providers_shared.dll"
+  "LICENSE" "ThirdPartyNotices.txt")
+fetch_nuget_files(Microsoft.AI.DirectML ${DIRECTML_VERSION} ${DIRECTML_SHA256}
+  "directml-${DIRECTML_VERSION}"
+  "bin/x64-win/DirectML.dll" "LICENSE.txt")
+
+install(FILES
+  "${ORT_DEPS_DIR}/ort-${ORT_DML_VERSION}/runtimes/win-x64/native/onnxruntime.dll"
+  "${ORT_DEPS_DIR}/ort-${ORT_DML_VERSION}/runtimes/win-x64/native/onnxruntime_providers_shared.dll"
+  "${ORT_DEPS_DIR}/directml-${DIRECTML_VERSION}/bin/x64-win/DirectML.dll"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

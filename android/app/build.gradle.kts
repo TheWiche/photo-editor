@@ -32,6 +32,19 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    packaging {
+        jniLibs {
+            // Only libonnxruntime.so is used (loaded from Rust); the Java binding's JNI shim is not.
+            excludes += "**/libonnxruntime4j_jni.so"
+        }
+    }
+}
+
+dependencies {
+    // ONNX Runtime native library for background removal. The Rust engine dlopens
+    // libonnxruntime.so at runtime (ort "load-dynamic", C API >= 1.24, XNNPACK EP included).
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
 }
 
 kotlin {

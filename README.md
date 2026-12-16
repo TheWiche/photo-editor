@@ -1,17 +1,34 @@
-# estudio_foto
+# Estudio Foto
 
-A new Flutter project.
+Editor de fotos nativo para Android y Windows: interfaz en Flutter y motor de imagen en Rust
+(`flutter_rust_bridge`). Las imágenes se procesan en el dispositivo.
 
-## Getting Started
+## Funciones (etapa 1)
 
-This project is a starting point for a Flutter application.
+- Capas con opacidad y modos de fusión.
+- Brillo, contraste, saturación y curva de tonos, no destructivos, con deshacer y rehacer.
+- Recorte, rotación y volteo.
+- Exportar a PNG, JPG y WebP (sin pérdida).
+- Quitar fondo con ISNet general-use (Apache-2.0) sobre ONNX Runtime. El modelo (~170 MB) se
+  descarga una sola vez.
 
-A few resources to get you started if this is your first Flutter project:
+## Compilar
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Requisitos: Flutter 3.44+, Rust estable (con los targets de Android), Android SDK/NDK y Visual
+Studio Build Tools con C++.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter run -d windows
+flutter build windows --release
+flutter build apk --release --split-per-abi --target-platform android-arm64
+```
+
+Tras cambiar `rust/src/api/`: `flutter_rust_bridge_codegen generate`.
+
+## Pruebas
+
+```sh
+flutter test
+cargo test --manifest-path rust/Cargo.toml
+flutter test integration_test/engine_test.dart -d windows --dart-define=MODEL_DIR=<carpeta del modelo>
+```

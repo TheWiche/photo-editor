@@ -9,6 +9,32 @@ crate-type = ["cdylib", "staticlib"]
 [dependencies]
 anyhow = "1.0.105"
 flutter_rust_bridge = "=2.13.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "rayon"] }
+fast_image_resize = { version = "6.2.0", features = ["rayon"] }
+rayon = "1.12"
+sha2 = "0.11"
+# HTTPS for the model download: rustls with the ring provider (no cmake/NASM, cross-compiles
+# cleanly with the Android NDK) and the bundled Mozilla root store (works the same on every OS).
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# ONNX Runtime is loaded at runtime (load-dynamic): onnxruntime.dll (DirectML build) ships next
+# to the exe on Windows, libonnxruntime.so comes from the onnxruntime-android AAR on Android.
+# api-24 = needs ONNX Runtime >= 1.24 (the last release with a DirectML package).
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
+
+[target.'cfg(windows)'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }
+libloading = "0.9"
+
+[target.'cfg(target_os = "android")'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["xnnpack"] }
+
+[profile.dev]
+# Pixel loops are unbearably slow unoptimized; keep debug builds usable for slider dragging.
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 3
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

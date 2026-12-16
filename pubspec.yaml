@@ -1,5 +1,5 @@
 name: estudio_foto
-description: "A new Flutter project."
+description: "Estudio Foto: editor de fotos por capas (Flutter + motor en Rust)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -37,6 +37,9 @@ dependencies:
   rust_lib_estudio_foto:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
+  file_picker: ^13.6.3
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
