@@ -6,7 +6,11 @@ pub mod background;
 pub mod blend;
 pub mod document;
 pub mod model;
+pub mod paint;
+pub mod project;
 pub mod raster;
+pub mod selection;
+pub mod text;
 
 #[cfg(test)]
 mod tests;

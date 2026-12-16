@@ -18,15 +18,15 @@ class TipsCard extends StatelessWidget {
     final desktop = context.isDesktop;
     final tips = <(IconData, String)>[
       desktop
-          ? (Icons.mouse_outlined, 'Rueda del ratón para hacer zoom; arrastra para moverte.')
-          : (Icons.pinch_outlined, 'Pellizca para hacer zoom y arrastra para moverte.'),
+          ? (Icons.mouse_outlined, 'Rueda: zoom. Arrastra con el botón central o con Espacio pulsado para moverte, con cualquier herramienta.')
+          : (Icons.pinch_outlined, 'Dos dedos para moverte y hacer zoom, con cualquier herramienta.'),
       wide
-          ? (Icons.view_sidebar_outlined, 'Ajustes y capas están en el panel de la derecha.')
-          : (Icons.space_dashboard_outlined, 'Ajustes, capas y herramientas están en la barra inferior.'),
-      (Icons.layers_outlined, 'Los ajustes se aplican a la capa seleccionada.'),
+          ? (Icons.view_sidebar_outlined, 'Herramientas a la izquierda; ajustes y capas a la derecha.')
+          : (Icons.space_dashboard_outlined, 'Herramientas, ajustes y capas están en la barra inferior.'),
+      (Icons.layers_outlined, 'Pincel, ajustes y movimientos se aplican a la capa seleccionada.'),
       desktop
-          ? (Icons.keyboard_outlined, 'Ctrl+Z deshace, Ctrl+Mayús+Z rehace y Ctrl+S exporta.')
-          : (Icons.undo, 'Puedes deshacer cualquier cambio con la flecha de arriba.'),
+          ? (Icons.keyboard_outlined, 'Ctrl+Z deshace, Ctrl+S guarda el proyecto y Ctrl+E exporta. Letras V, M, B, E, T, H eligen herramienta.')
+          : (Icons.save_outlined, 'Guarda en «Mis proyectos» para seguir más tarde; también se hace una copia automática.'),
     ];
     return Material(
       color: AppColors.panelHigh,

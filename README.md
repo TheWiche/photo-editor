@@ -3,11 +3,15 @@
 Editor de fotos nativo para Android y Windows: interfaz en Flutter y motor de imagen en Rust
 (`flutter_rust_bridge`). Las imágenes se procesan en el dispositivo.
 
-## Funciones (etapa 1)
+## Funciones
 
 - Capas con opacidad y modos de fusión.
 - Brillo, contraste, saturación y curva de tonos, no destructivos, con deshacer y rehacer.
 - Recorte, rotación y volteo.
+- Mover y escalar capas; capas de texto (Noto Sans, OFL-1.1).
+- Selecciones: rectángulo, elipse, lazo y varita mágica, con difuminado.
+- Pincel y borrador.
+- Proyectos guardados, autoguardado y recuperación.
 - Exportar a PNG, JPG y WebP (sin pérdida).
 - Quitar fondo con ISNet general-use (Apache-2.0) sobre ONNX Runtime. El modelo (~170 MB) se
   descarga una sola vez.

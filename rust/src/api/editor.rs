@@ -249,49 +249,48 @@ impl Editor {
         self.doc.export(format, quality)
     }
 
-    /// Removes the background of the active layer using the model at `model_path`.
     // ----- Layer placement (all coordinates in document pixels) -----
 
     pub fn set_layer_position(&mut self, id: u32, x: i32, y: i32, commit: bool) -> Result<()> {
-        todo!()
+        self.doc.set_layer_position(id, x, y, commit)
     }
 
     /// Scales around the layer centre. `scale` is clamped to 0.05..20.
     pub fn set_layer_scale(&mut self, id: u32, scale: f32, commit: bool) -> Result<()> {
-        todo!()
+        self.doc.set_layer_scale(id, scale, commit)
     }
 
     /// Adds a transparent canvas-sized image layer on top and activates it.
     pub fn add_empty_layer(&mut self) -> Result<()> {
-        todo!()
+        self.doc.add_empty_layer()
     }
 
     // ----- Text -----
 
     /// Adds a text layer centred on the canvas and activates it.
     pub fn add_text_layer(&mut self, spec: TextSpec) -> Result<()> {
-        todo!()
+        self.doc.add_text_layer(spec)
     }
 
     /// Re-renders a text layer, keeping its centre.
     pub fn set_text(&mut self, id: u32, spec: TextSpec, commit: bool) -> Result<()> {
-        todo!()
+        self.doc.set_text(id, spec, commit)
     }
 
     // ----- Selection (not part of undo history; cleared by rotate, flip and crop) -----
 
     pub fn select_rect(&mut self, rect: Rect, mode: SelectionMode) -> Result<()> {
-        todo!()
+        self.doc.select_rect(rect, mode)
     }
 
     /// Ellipse inscribed in `rect`.
     pub fn select_ellipse(&mut self, rect: Rect, mode: SelectionMode) -> Result<()> {
-        todo!()
+        self.doc.select_ellipse(rect, mode)
     }
 
     /// Closed polygon, used for the lasso.
     pub fn select_polygon(&mut self, points: Vec<Point>, mode: SelectionMode) -> Result<()> {
-        todo!()
+        self.doc.select_polygon(&points, mode)
     }
 
     /// Magic wand over the composite starting at (`x`, `y`).
@@ -303,39 +302,39 @@ impl Editor {
         contiguous: bool,
         mode: SelectionMode,
     ) -> Result<()> {
-        todo!()
+        self.doc.select_wand(x, y, tolerance, contiguous, mode)
     }
 
     pub fn select_all(&mut self) -> Result<()> {
-        todo!()
+        self.doc.select_all()
     }
 
     pub fn invert_selection(&mut self) -> Result<()> {
-        todo!()
+        self.doc.invert_selection()
     }
 
     pub fn feather_selection(&mut self, radius: f32) -> Result<()> {
-        todo!()
+        self.doc.feather_selection(radius)
     }
 
     pub fn deselect(&mut self) -> Result<()> {
-        todo!()
+        self.doc.deselect()
     }
 
     /// Selection coverage for drawing an overlay: white RGB, alpha = coverage,
     /// scaled like `render_preview`. `None` when nothing is selected.
     pub fn selection_mask(&self, max_side: u32) -> Result<Option<PreviewImage>> {
-        todo!()
+        self.doc.selection_mask(max_side)
     }
 
     /// Makes the selected pixels of the active image layer transparent.
     pub fn delete_selection(&mut self) -> Result<()> {
-        todo!()
+        self.doc.delete_selection()
     }
 
     /// Copies the selected pixels of the active layer into a new layer on top.
     pub fn copy_selection_to_layer(&mut self) -> Result<()> {
-        todo!()
+        self.doc.copy_selection_to_layer()
     }
 
     // ----- Painting -----
@@ -348,7 +347,7 @@ impl Editor {
         brush: BrushSettings,
         erase: bool,
     ) -> Result<()> {
-        todo!()
+        self.doc.paint_stroke(&points, &brush, erase)
     }
 
     // ----- Projects -----
@@ -356,22 +355,25 @@ impl Editor {
     /// Serialises the whole document (layers, pixels, text, adjustments).
     /// Undo history and selection are not saved.
     pub fn save_project(&self) -> Result<Vec<u8>> {
-        todo!()
+        self.doc.save_project()
     }
 
     pub fn open_project(bytes: Vec<u8>) -> Result<Editor> {
-        todo!()
+        Ok(Editor {
+            doc: Document::open_project(&bytes)?,
+        })
     }
 
     /// Small PNG of the composite for project lists.
     pub fn thumbnail(&self, max_side: u32) -> Result<Vec<u8>> {
-        todo!()
+        self.doc.thumbnail(max_side)
     }
 
     // ----- AI -----
 
+    /// Removes the background of the active image layer using the model at `model_path`.
     pub fn remove_background(&mut self, model_path: String) -> Result<()> {
-        let (id, pixels) = self.doc.active_pixels()?;
+        let (id, pixels) = self.doc.active_image_pixels()?;
         let cut = background::cut_out(&pixels, Path::new(&model_path))?;
         self.doc.replace_pixels(id, cut)
     }

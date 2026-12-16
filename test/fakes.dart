@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:estudio_foto/src/engine/engine.dart';
 import 'package:estudio_foto/src/services/platform_services.dart';
+import 'package:estudio_foto/src/services/project_store.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 
 class _Snapshot {
@@ -15,32 +17,53 @@ class _Snapshot {
   final int active;
 }
 
+LayerInfo fakeLayer(
+  int id,
+  String name, {
+  int x = 0,
+  int y = 0,
+  int width = 100,
+  int height = 100,
+  double scale = 1,
+  TextSpec? text,
+}) => LayerInfo(
+  id: id,
+  name: name,
+  visible: true,
+  opacity: 1,
+  blend: BlendMode.normal,
+  adjustments: AdjustmentsX.neutral,
+  kind: text == null ? LayerKind.image : LayerKind.text,
+  x: x,
+  y: y,
+  width: width,
+  height: height,
+  scale: scale,
+  text: text,
+);
+
 /// In-memory document that records every call.
 class FakeDocument implements EditorDocument {
-  FakeDocument(this.width, this.height, String name, {this.opDelay})
-    : layers = [_layer(1, name)],
+  FakeDocument(this.engine, this.width, this.height, String name, {this.opDelay})
+    : layers = [fakeLayer(1, name, width: width, height: height)],
       active = 1;
 
-  static LayerInfo _layer(int id, String name) => LayerInfo(
-    id: id,
-    name: name,
-    visible: true,
-    opacity: 1,
-    blend: BlendMode.normal,
-    adjustments: AdjustmentsX.neutral,
-  );
-
+  final FakeEngine engine;
   int width;
   int height;
   List<LayerInfo> layers;
   int active;
   int _nextId = 2;
+  int revision = 0;
+  DocRect? selection;
 
   /// Simulated engine latency for every async call.
   final Duration? opDelay;
 
   final calls = <String>[];
   final adjustmentCalls = <(Adjustments, bool)>[];
+  final strokes = <(List<DocPoint>, BrushSettings, bool)>[];
+  final polygons = <List<DocPoint>>[];
   int renders = 0;
   int _inFlight = 0;
   int maxInFlight = 0;
@@ -66,6 +89,12 @@ class FakeDocument implements EditorDocument {
     _undo.add(_beforeDrag ?? _snap());
     _beforeDrag = null;
     _redo.clear();
+    revision++;
+  }
+
+  void _live() {
+    _beforeDrag ??= _snap();
+    revision++;
   }
 
   Future<T> _op<T>(String name, T Function() body) async {
@@ -96,7 +125,7 @@ class FakeDocument implements EditorDocument {
     layers[i] = f(layers[i]);
   }
 
-  static LayerInfo _copy(
+  static LayerInfo copy(
     LayerInfo l, {
     String? name,
     int? id,
@@ -104,6 +133,12 @@ class FakeDocument implements EditorDocument {
     double? opacity,
     BlendMode? blend,
     Adjustments? adjustments,
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+    double? scale,
+    TextSpec? text,
   }) => LayerInfo(
     id: id ?? l.id,
     name: name ?? l.name,
@@ -111,7 +146,16 @@ class FakeDocument implements EditorDocument {
     opacity: opacity ?? l.opacity,
     blend: blend ?? l.blend,
     adjustments: adjustments ?? l.adjustments,
+    kind: l.kind,
+    x: x ?? l.x,
+    y: y ?? l.y,
+    width: width ?? l.width,
+    height: height ?? l.height,
+    scale: scale ?? l.scale,
+    text: text ?? l.text,
   );
+
+  LayerInfo get activeLayer => layers[_indexOf(active)];
 
   @override
   DocInfo info() => DocInfo(
@@ -121,21 +165,81 @@ class FakeDocument implements EditorDocument {
     activeLayer: active,
     canUndo: _undo.isNotEmpty,
     canRedo: _redo.isNotEmpty,
+    selection: selection,
+    revision: revision,
   );
 
   @override
   Future<void> addLayer(Uint8List bytes, String name) => _op('addLayer', () {
     _push();
-    final l = _layer(_nextId++, name);
+    final l = fakeLayer(
+      _nextId++,
+      name,
+      x: (width - 400) ~/ 2,
+      y: (height - 300) ~/ 2,
+      width: 400,
+      height: 300,
+    );
     layers.add(l);
     active = l.id;
   });
 
   @override
+  Future<void> addEmptyLayer() => _op('addEmptyLayer', () {
+    _push();
+    final l = fakeLayer(_nextId++, 'Capa ${_nextId - 1}', width: width, height: height);
+    layers.add(l);
+    active = l.id;
+  });
+
+  static (int, int) textSize(TextSpec s) {
+    final lines = s.content.split('\n');
+    final longest = lines.map((l) => l.length).fold(1, (a, b) => a > b ? a : b);
+    return ((longest * s.size * 0.6).round(), (lines.length * s.size * 1.2).round());
+  }
+
+  @override
+  Future<void> addTextLayer(TextSpec spec) => _op('addTextLayer', () {
+    _push();
+    final (w, h) = textSize(spec);
+    final l = fakeLayer(
+      _nextId++,
+      spec.content.split('\n').first,
+      x: (width - w) ~/ 2,
+      y: (height - h) ~/ 2,
+      width: w,
+      height: h,
+      text: spec,
+    );
+    layers.add(l);
+    active = l.id;
+  });
+
+  @override
+  Future<void> setText(int id, TextSpec spec, {required bool commit}) =>
+      _op('setText:$commit', () {
+        commit ? _push() : _live();
+        final (w, h) = textSize(spec);
+        _replace(id, (l) {
+          final cx = l.x + l.width * l.scale / 2;
+          final cy = l.y + l.height * l.scale / 2;
+          return copy(
+            l,
+            text: spec,
+            name: spec.content.split('\n').first,
+            width: w,
+            height: h,
+            x: (cx - w * l.scale / 2).round(),
+            y: (cy - h * l.scale / 2).round(),
+          );
+        });
+      });
+
+  @override
   Future<void> duplicateLayer(int id) => _op('duplicateLayer', () {
     final i = _indexOf(id);
     _push();
-    final l = _copy(layers[i], id: _nextId++, name: '${layers[i].name} copia');
+    final l = copy(layers[i], id: _nextId++, name: '${layers[i].name} copia');
     layers.insert(i + 1, l);
     active = l.id;
   });
@@ -166,78 +270,204 @@ class FakeDocument implements EditorDocument {
   @override
   Future<void> setVisible(int id, bool visible) => _op('setVisible:$id:$visible', () {
     _push();
-    _replace(id, (l) => _copy(l, visible: visible));
+    _replace(id, (l) => copy(l, visible: visible));
   });
 
   @override
   Future<void> setBlend(int id, BlendMode blend) => _op('setBlend:$id:${blend.name}', () {
     _push();
-    _replace(id, (l) => _copy(l, blend: blend));
+    _replace(id, (l) => copy(l, blend: blend));
   });
 
   @override
   Future<void> setOpacity(int id, double opacity, {required bool commit}) =>
       _op('setOpacity:$commit', () {
-        if (commit) {
-          _push();
-        } else {
-          _beforeDrag ??= _snap();
-        }
-        _replace(id, (l) => _copy(l, opacity: opacity));
+        commit ? _push() : _live();
+        _replace(id, (l) => copy(l, opacity: opacity));
       });
 
   @override
   Future<void> setAdjustments(int id, Adjustments adjustments, {required bool commit}) =>
       _op('setAdjustments:$commit', () {
         adjustmentCalls.add((adjustments, commit));
-        if (commit) {
-          _push();
-        } else {
-          _beforeDrag ??= _snap();
-        }
-        _replace(id, (l) => _copy(l, adjustments: adjustments));
+        commit ? _push() : _live();
+        _replace(id, (l) => copy(l, adjustments: adjustments));
+      });
+
+  @override
+  Future<void> setLayerPosition(int id, int x, int y, {required bool commit}) =>
+      _op('setLayerPosition:$commit', () {
+        commit ? _push() : _live();
+        _replace(id, (l) => copy(l, x: x, y: y));
+      });
+
+  @override
+  Future<void> setLayerScale(int id, double scale, {required bool commit}) =>
+      _op('setLayerScale:$commit', () {
+        commit ? _push() : _live();
+        _replace(id, (l) {
+          final cx = l.x + l.width * l.scale / 2;
+          final cy = l.y + l.height * l.scale / 2;
+          return copy(
+            l,
+            scale: scale,
+            x: (cx - l.width * scale / 2).round(),
+            y: (cy - l.height * scale / 2).round(),
+          );
+        });
       });
 
   @override
   Future<void> rotate90({required bool clockwise}) => _op('rotate90:$clockwise', () {
     _push();
+    selection = null;
     final w = width;
     width = height;
     height = w;
   });
 
   @override
-  Future<void> flip({required bool horizontal}) => _op('flip:$horizontal', _push);
+  Future<void> flip({required bool horizontal}) => _op('flip:$horizontal', () {
+    _push();
+    selection = null;
+  });
 
   @override
   Future<void> crop(int x, int y, int width, int height) =>
       _op('crop:$x,$y,$width,$height', () {
         _push();
+        selection = null;
         this.width = width;
         this.height = height;
       });
+
+  String _r(DocRect r) => '${r.x},${r.y},${r.width},${r.height}';
+
+  @override
+  Future<void> selectRect(DocRect rect, SelectionMode mode) =>
+      _op('selectRect:${_r(rect)}:${mode.name}', () => selection = rect);
+
+  @override
+  Future<void> selectEllipse(DocRect rect, SelectionMode mode) =>
+      _op('selectEllipse:${_r(rect)}:${mode.name}', () => selection = rect);
+
+  @override
+  Future<void> selectPolygon(List<DocPoint> points, SelectionMode mode) =>
+      _op('selectPolygon:${mode.name}', () {
+        polygons.add(points);
+        var l = double.infinity, t = double.infinity, r = -1.0, b = -1.0;
+        for (final p in points) {
+          if (p.x < l) l = p.x;
+          if (p.y < t) t = p.y;
+          if (p.x > r) r = p.x;
+          if (p.y > b) b = p.y;
+        }
+        selection = DocRect(
+          x: l.round(),
+          y: t.round(),
+          width: (r - l).round(),
+          height: (b - t).round(),
+        );
+      });
+
+  @override
+  Future<void> selectWand(
+    int x,
+    int y, {
+    required int tolerance,
+    required bool contiguous,
+    required SelectionMode mode,
+  }) => _op('selectWand:$x,$y:$tolerance:$contiguous:${mode.name}', () {
+    selection = DocRect(x: 0, y: 0, width: width, height: height ~/ 2);
+  });
+
+  @override
+  Future<void> selectAll() => _op('selectAll', () {
+    selection = DocRect(x: 0, y: 0, width: width, height: height);
+  });
+
+  @override
+  Future<void> invertSelection() => _op('invertSelection', () {
+    selection = DocRect(x: 0, y: 0, width: width, height: height);
+  });
+
+  @override
+  Future<void> featherSelection(double radius) =>
+      _op('featherSelection:${radius.round()}', () {});
+
+  @override
+  Future<void> deselect() => _op('deselect', () => selection = null);
+
+  @override
+  Future<PreviewImage?> selectionMask(int maxSide) => _op('selectionMask', () {
+    final s = selection;
+    if (s == null) return null;
+    // Encodes the bounds as fractions so [fakeDecoder] can draw them.
+    int f(int v, int of) => (v / of * 255).round().clamp(0, 255);
+    final p = _previewSize();
+    return PreviewImage(
+      width: p.$1,
+      height: p.$2,
+      rgba: Uint8List.fromList([
+        f(s.x, width),
+        f(s.y, height),
+        f(s.width, width),
+        f(s.height, height),
+      ]),
+    );
+  });
+
+  @override
+  Future<void> deleteSelection() => _op('deleteSelection', _push);
+
+  @override
+  Future<void> copySelectionToLayer() => _op('copySelectionToLayer', () {
+    _push();
+    final l = fakeLayer(_nextId++, 'Selección', width: width, height: height);
+    layers.add(l);
+    active = l.id;
+  });
+
+  @override
+  Future<void> paintStroke(
+    List<DocPoint> points,
+    BrushSettings brush, {
+    required bool erase,
+  }) => _op('paintStroke:$erase', () {
+    if (activeLayer.kind == LayerKind.text) {
+      throw AnyhowException('no se puede pintar en una capa de texto');
+    }
+    strokes.add((points, brush, erase));
+    _push();
+  });
 
   @override
   Future<void> undo() => _op('undo', () {
     _redo.add(_snap());
     _restore(_undo.removeLast());
+    revision++;
   });
 
   @override
   Future<void> redo() => _op('redo', () {
     _undo.add(_snap());
     _restore(_redo.removeLast());
+    revision++;
   });
+
+  (int, int) _previewSize() {
+    final scale = 240 / (width > height ? width : height);
+    return (
+      (width * scale).round().clamp(1, 240),
+      (height * scale).round().clamp(1, 240),
+    );
+  }
 
   @override
   Future<PreviewImage> renderPreview(int maxSide) => _op('render', () {
     renders++;
-    final scale = 240 / (width > height ? width : height);
-    return PreviewImage(
-      width: (width * scale).round().clamp(1, 240),
-      height: (height * scale).round().clamp(1, 240),
-      rgba: Uint8List(0),
-    );
+    final p = _previewSize();
+    return PreviewImage(width: p.$1, height: p.$2, rgba: Uint8List(0));
   });
 
   @override
@@ -247,6 +477,17 @@ class FakeDocument implements EditorDocument {
   @override
   Future<void> removeBackground(String modelPath) =>
       _op('removeBackground:$modelPath', _push);
+
+  @override
+  Future<Uint8List> saveProject() => _op('saveProject', () {
+    final key = 'proyecto-${engine._saved.length}';
+    engine._saved[key] = _snap();
+    return Uint8List.fromList(utf8.encode(key));
+  });
+
+  @override
+  Future<Uint8List> thumbnail(int maxSide) =>
+      _op('thumbnail', () => Uint8List.fromList([0x89, 0x50]));
 
   @override
   void dispose() => disposed = true;
@@ -260,6 +501,7 @@ class FakeEngine implements PhotoEngine {
   final Duration? opDelay;
   final docs = <FakeDocument>[];
   FakeDocument get doc => docs.last;
+  final _saved = <String, _Snapshot>{};
 
   bool modelInstalled = false;
   int downloads = 0;
@@ -276,7 +518,27 @@ class FakeEngine implements PhotoEngine {
   @override
   Future<EditorDocument> open(Uint8List bytes, String name) async {
     if (bytes.isEmpty) throw AnyhowException('formato de imagen no reconocido');
-    final d = FakeDocument(width, height, name, opDelay: opDelay);
+    final d = FakeDocument(this, width, height, name, opDelay: opDelay);
+    docs.add(d);
+    return d;
+  }
+
+  /// Builds project bytes that [openProject] understands, for seeding stores.
+  Uint8List seedProject(String name, {int width = 800, int height = 600}) {
+    final key = 'semilla-${_saved.length}';
+    _saved[key] = _Snapshot(width, height, [
+      fakeLayer(1, name, width: width, height: height),
+    ], 1);
+    return Uint8List.fromList(utf8.encode(key));
+  }
+
+  @override
+  Future<EditorDocument> openProject(Uint8List bytes) async {
+    final snap = _saved[utf8.decode(bytes, allowMalformed: true)];
+    if (snap == null) throw AnyhowException('el proyecto está dañado');
+    final d = FakeDocument(this, snap.width, snap.height, '', opDelay: opDelay);
+    d._restore(snap);
+    d._nextId = snap.layers.fold(0, (a, l) => l.id > a ? l.id : a) + 1;
     docs.add(d);
     return d;
   }
@@ -343,11 +605,102 @@ class FakeServices implements PlatformServices {
   Future<void> writeFlag(String key, bool value) async => flags[key] = value;
 }
 
-/// Decoder that needs no real pixels: paints a landscape-like gradient.
+class FakeProjectStore implements ProjectStore {
+  final entries = <String, ProjectEntry>{};
+  final data = <String, Uint8List>{};
+  Uint8List? autosaveData;
+  AutosaveInfo? autosaveInfo;
+  int autosaveWrites = 0;
+  int _next = 1;
+  DateTime now = DateTime(2026, 12, 15, 10, 30);
+
+  void seed(String name, Uint8List bytes, {DateTime? modified}) {
+    final id = 'p${_next++}';
+    entries[id] = ProjectEntry(
+      id: id,
+      name: name,
+      modified: modified ?? now,
+      width: 800,
+      height: 600,
+    );
+    data[id] = bytes;
+  }
+
+  @override
+  Future<List<ProjectEntry>> list() async =>
+      entries.values.toList()..sort((a, b) => b.modified.compareTo(a.modified));
+
+  @override
+  Future<ProjectEntry> save({
+    String? id,
+    required String name,
+    required Uint8List data,
+    required Uint8List thumbnail,
+    required int width,
+    required int height,
+  }) async {
+    final pid = id ?? 'p${_next++}';
+    final e = ProjectEntry(
+      id: pid,
+      name: name,
+      modified: now,
+      width: width,
+      height: height,
+      thumbnail: thumbnail,
+    );
+    entries[pid] = e;
+    this.data[pid] = data;
+    return e;
+  }
+
+  @override
+  Future<Uint8List> load(String id) async => data[id]!;
+
+  @override
+  Future<ProjectEntry> rename(String id, String name) async =>
+      entries[id] = entries[id]!.copyWith(name: name);
+
+  @override
+  Future<void> delete(String id) async {
+    entries.remove(id);
+    data.remove(id);
+  }
+
+  @override
+  Future<void> writeAutosave(Uint8List data, AutosaveInfo info) async {
+    autosaveWrites++;
+    autosaveData = data;
+    autosaveInfo = info;
+  }
+
+  @override
+  Future<AutosaveInfo?> readAutosaveInfo() async => autosaveInfo;
+
+  @override
+  Future<Uint8List?> readAutosaveData() async => autosaveData;
+
+  @override
+  Future<void> clearAutosave() async {
+    autosaveData = null;
+    autosaveInfo = null;
+  }
+}
+
+/// Decoder that needs no real pixels: paints a landscape-like gradient, or a
+/// white rectangle for fake selection masks.
 Future<ui.Image> fakeDecoder(PreviewImage p) async {
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
-  final rect = ui.Rect.fromLTWH(0, 0, p.width.toDouble(), p.height.toDouble());
+  final w = p.width.toDouble(), h = p.height.toDouble();
+  if (p.rgba.length == 4) {
+    final r = p.rgba;
+    canvas.drawRect(
+      ui.Rect.fromLTWH(r[0] / 255 * w, r[1] / 255 * h, r[2] / 255 * w, r[3] / 255 * h),
+      ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+    );
+    return recorder.endRecording().toImageSync(p.width, p.height);
+  }
+  final rect = ui.Rect.fromLTWH(0, 0, w, h);
   canvas.drawRect(
     rect,
     ui.Paint()
@@ -358,18 +711,18 @@ Future<ui.Image> fakeDecoder(PreviewImage p) async {
       ], const [0, 0.62, 0.63]),
   );
   canvas.drawCircle(
-    ui.Offset(p.width * 0.7, p.height * 0.42),
-    p.height * 0.12,
+    ui.Offset(w * 0.7, h * 0.42),
+    h * 0.12,
     ui.Paint()..color = const ui.Color(0xFFFFE3B0),
   );
   final path = ui.Path()
-    ..moveTo(0, p.height * 0.7)
-    ..lineTo(p.width * 0.3, p.height * 0.45)
-    ..lineTo(p.width * 0.55, p.height * 0.68)
-    ..lineTo(p.width * 0.8, p.height * 0.5)
-    ..lineTo(p.width.toDouble(), p.height * 0.66)
-    ..lineTo(p.width.toDouble(), p.height.toDouble())
-    ..lineTo(0, p.height.toDouble())
+    ..moveTo(0, h * 0.7)
+    ..lineTo(w * 0.3, h * 0.45)
+    ..lineTo(w * 0.55, h * 0.68)
+    ..lineTo(w * 0.8, h * 0.5)
+    ..lineTo(w, h * 0.66)
+    ..lineTo(w, h)
+    ..lineTo(0, h)
     ..close();
   canvas.drawPath(path, ui.Paint()..color = const ui.Color(0xFF243127));
   return recorder.endRecording().toImageSync(p.width, p.height);

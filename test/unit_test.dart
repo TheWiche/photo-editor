@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:estudio_foto/src/editor/editor_controller.dart';
@@ -5,6 +6,7 @@ import 'package:estudio_foto/src/editor/errors.dart';
 import 'package:estudio_foto/src/editor/preview_decoder.dart';
 import 'package:estudio_foto/src/engine/engine.dart';
 import 'package:estudio_foto/src/services/platform_services.dart';
+import 'package:estudio_foto/src/services/project_store.dart';
 import 'package:estudio_foto/src/ui/background_removal.dart';
 import 'package:estudio_foto/src/ui/crop.dart';
 import 'package:estudio_foto/src/ui/curve_editor.dart';
@@ -62,6 +64,7 @@ void main() {
     final c = EditorController(
       engine: engine,
       services: FakeServices(),
+      store: FakeProjectStore(),
       decoder: fakeDecoder,
     );
     await c.openImage(PickedImage(name: 'a.png', bytes: Uint8List.fromList([1])));
@@ -81,5 +84,107 @@ void main() {
     expect(c.info!.layers.single.adjustments.brightness, 30);
     c.dispose();
     expect(doc.disposed, isTrue);
+  });
+
+  test('controller autosaves after changes and saving clears it', () async {
+    final engine = FakeEngine();
+    final store = FakeProjectStore();
+    final c = EditorController(
+      engine: engine,
+      services: FakeServices(),
+      store: store,
+      decoder: fakeDecoder,
+      autosaveDelay: const Duration(milliseconds: 20),
+    );
+    await c.openImage(PickedImage(name: 'a.png', bytes: Uint8List.fromList([1])));
+    await c.idle();
+    expect(c.isDirty, isFalse);
+    await c.flip(horizontal: true);
+    expect(c.isDirty, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await c.idle();
+    expect(store.autosaveWrites, 1);
+    expect(store.autosaveInfo!.name, 'a.png');
+
+    expect(await c.saveProject(name: 'Prueba', asNew: true), isTrue);
+    expect(c.isDirty, isFalse);
+    expect(store.autosaveInfo, isNull);
+    expect(store.entries.values.single.name, 'Prueba');
+    expect(c.documentName, 'Prueba');
+
+    // Reopening the saved project restores the document.
+    final reopened = await c.openProject(store.entries.values.single);
+    expect(reopened, isTrue);
+    expect(engine.docs, hasLength(2));
+    expect(c.isDirty, isFalse);
+    c.dispose();
+  });
+
+  group('FileProjectStore', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('estudio_test'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('saves, lists, renames and deletes projects', () async {
+      final s = FileProjectStore(dir);
+      expect(await s.list(), isEmpty);
+      final a = await s.save(
+        name: 'Uno',
+        data: Uint8List.fromList([1, 2, 3]),
+        thumbnail: Uint8List.fromList([9]),
+        width: 10,
+        height: 20,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final b = await s.save(
+        name: 'Dos',
+        data: Uint8List.fromList([4]),
+        thumbnail: Uint8List.fromList([8]),
+        width: 1,
+        height: 2,
+      );
+      var list = await s.list();
+      expect(list.map((e) => e.name), ['Dos', 'Uno']);
+      expect(list.last.thumbnail, [9]);
+      expect(list.last.width, 10);
+      expect(await s.load(a.id), [1, 2, 3]);
+
+      // Overwrite keeps the id.
+      await s.save(
+        id: a.id,
+        name: 'Uno',
+        data: Uint8List.fromList([7]),
+        thumbnail: Uint8List.fromList([9]),
+        width: 10,
+        height: 20,
+      );
+      expect(await s.load(a.id), [7]);
+      expect(await s.list(), hasLength(2));
+
+      await s.rename(b.id, 'Dos bis');
+      list = await s.list();
+      expect(list.map((e) => e.name), containsAll(['Uno', 'Dos bis']));
+
+      await s.delete(a.id);
+      list = await s.list();
+      expect(list.single.id, b.id);
+    });
+
+    test('autosave round trip and clear', () async {
+      final s = FileProjectStore(dir);
+      expect(await s.readAutosaveInfo(), isNull);
+      await s.writeAutosave(
+        Uint8List.fromList([5, 6]),
+        AutosaveInfo(name: 'foto.jpg', savedAt: DateTime(2026, 1, 2), projectId: 'p1'),
+      );
+      final info = await s.readAutosaveInfo();
+      expect(info!.name, 'foto.jpg');
+      expect(info.projectId, 'p1');
+      expect(await s.readAutosaveData(), [5, 6]);
+      expect(await s.list(), isEmpty, reason: 'autosave is not a project');
+      await s.clearAutosave();
+      expect(await s.readAutosaveInfo(), isNull);
+      expect(await s.readAutosaveData(), isNull);
+    });
   });
 }

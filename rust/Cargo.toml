@@ -12,6 +12,8 @@ flutter_rust_bridge = "=2.13.0"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "rayon"] }
 fast_image_resize = { version = "6.2.0", features = ["rayon"] }
 rayon = "1.12"
+# Text layers: pure Rust glyph rasterizer (Apache-2.0); font is bundled (assets/fonts, OFL-1.1).
+ab_glyph = "0.2.33"
 sha2 = "0.11"
 # HTTPS for the model download: rustls with the ring provider (no cmake/NASM, cross-compiles
 # cleanly with the Android NDK) and the bundled Mozilla root store (works the same on every OS).

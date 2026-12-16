@@ -153,42 +153,6 @@ impl Raster {
         }
     }
 
-    /// This image centred on a transparent `width` x `height` canvas (overflow is clipped).
-    pub fn centered_on(&self, width: u32, height: u32) -> Raster {
-        if self.width == width && self.height == height {
-            return self.clone();
-        }
-        let dx = (width as i64 - self.width as i64).div_euclid(2);
-        let dy = (height as i64 - self.height as i64).div_euclid(2);
-        let mut out = Raster::transparent(width, height);
-        // Overlap in canvas coordinates.
-        let x0 = dx.max(0);
-        let x1 = (dx + self.width as i64).min(width as i64);
-        let y0 = dy.max(0);
-        let y1 = (dy + self.height as i64).min(height as i64);
-        if x0 >= x1 || y0 >= y1 {
-            return out;
-        }
-        let orb = width as usize * 4;
-        let srb = self.row_bytes();
-        let span = (x1 - x0) as usize * 4;
-        out.data
-            .par_chunks_mut(orb)
-            .enumerate()
-            .for_each(|(y, row)| {
-                let y = y as i64;
-                if y < y0 || y >= y1 {
-                    return;
-                }
-                let sy = (y - dy) as usize;
-                let sx = (x0 - dx) as usize;
-                let s = sy * srb + sx * 4;
-                let d = x0 as usize * 4;
-                row[d..d + span].copy_from_slice(&self.data[s..s + span]);
-            });
-        out
-    }
-
     /// Resampled copy (alpha aware, antialiased when shrinking).
     pub fn resized(&self, width: u32, height: u32) -> Result<Raster> {
         if width == self.width && height == self.height {
@@ -204,6 +168,14 @@ impl Raster {
             true,
         )?;
         Raster::from_rgba(width, height, data)
+    }
+
+    /// Resamples the source rectangle (`left`, `top`, `width`, `height`; fractional, in source
+    /// pixels) to `dw` x `dh`. Used to place scaled layers without materialising the whole
+    /// scaled image.
+    pub fn resized_region(&self, region: (f64, f64, f64, f64), dw: u32, dh: u32) -> Result<Raster> {
+        let data = resize_region_bytes(&self.data, self.width, self.height, region, dw, dh)?;
+        Raster::from_rgba(dw, dh, data)
     }
 
     /// Bounding box `(x, y, w, h)` of the pixels with non-zero alpha, `None` if fully transparent.
@@ -239,6 +211,34 @@ impl Raster {
             (y1 - y0 + 1) as u32,
         ))
     }
+}
+
+fn resize_region_bytes(
+    src: &[u8],
+    sw: u32,
+    sh: u32,
+    region: (f64, f64, f64, f64),
+    dw: u32,
+    dh: u32,
+) -> Result<Vec<u8>> {
+    if dw == 0 || dh == 0 || sw == 0 || sh == 0 {
+        bail!("cannot resize to or from an empty image");
+    }
+    let (l, t, w, h) = region;
+    let l = l.clamp(0.0, sw as f64);
+    let t = t.clamp(0.0, sh as f64);
+    let w = w.clamp(1e-3, sw as f64 - l).max(1e-3);
+    let h = h.clamp(1e-3, sh as f64 - t).max(1e-3);
+    let src_view = fr::images::ImageRef::new(sw, sh, src, fr::PixelType::U8x4)
+        .map_err(|e| anyhow!("resize source: {e}"))?;
+    let mut dst = fr::images::Image::new(dw, dh, fr::PixelType::U8x4);
+    let options = fr::ResizeOptions::new()
+        .resize_alg(fr::ResizeAlg::Convolution(fr::FilterType::Bilinear))
+        .crop(l, t, w, h);
+    fr::Resizer::new()
+        .resize(&src_view, &mut dst, &options)
+        .map_err(|e| anyhow!("resize failed: {e}"))?;
+    Ok(dst.into_vec())
 }
 
 /// Resizes a tightly packed pixel buffer of the given type.

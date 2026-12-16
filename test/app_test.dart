@@ -1,4 +1,4 @@
-import 'package:estudio_foto/src/app.dart';
+import 'package:estudio_foto/src/editor/tools.dart';
 import 'package:estudio_foto/src/engine/engine.dart';
 import 'package:estudio_foto/src/services/platform_services.dart';
 import 'package:estudio_foto/src/ui/tips.dart';
@@ -8,54 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
-
-const desktop = Size(1280, 800);
-const phone = Size(390, 844);
-
-Future<(FakeEngine, FakeServices)> pumpApp(
-  WidgetTester tester, {
-  Size size = desktop,
-  TargetPlatform platform = TargetPlatform.windows,
-  FakeEngine? engine,
-  FakeServices? services,
-}) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  final e = engine ?? FakeEngine();
-  final s = services ?? FakeServices();
-  await tester.pumpWidget(
-    EstudioApp(engine: e, services: s, decoder: fakeDecoder, platform: platform),
-  );
-  return (e, s);
-}
-
-Future<void> openPhoto(WidgetTester tester) async {
-  await tester.tap(find.text('Abrir foto'));
-  await tester.pumpAndSettle();
-}
-
-/// Lets simulated engine latency elapse.
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 20; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-  await tester.pumpAndSettle();
-}
-
-Future<void> ctrl(WidgetTester tester, LogicalKeyboardKey key, {bool shift = false}) async {
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-  if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-  await tester.sendKeyEvent(key);
-  if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-  await tester.pumpAndSettle();
-}
-
-Finder sliderOf(String label) => find.descendant(
-  of: find.byKey(ValueKey(label)),
-  matching: find.byType(Slider),
-);
+import 'helpers.dart';
 
 void main() {
   testWidgets('welcome screen explains the app and opens a photo', (t) async {
@@ -69,7 +22,7 @@ void main() {
     expect(find.text('foto.jpg'), findsOneWidget);
     expect(find.text('1200 × 800 px'), findsOneWidget);
     expect(find.text('Ajustes'), findsWidgets);
-    expect(find.byType(RawImage), findsOneWidget);
+    expect(find.byKey(const ValueKey('canvas-image')), findsOneWidget);
     expect(engine.doc.renders, 1);
   });
 
@@ -93,7 +46,7 @@ void main() {
     expect(find.text('Abrir foto'), findsOneWidget);
   });
 
-  testWidgets('keyboard shortcuts: Ctrl+O, Ctrl+Z, Ctrl+Shift+Z, Ctrl+S', (t) async {
+  testWidgets('keyboard shortcuts: Ctrl+O, Ctrl+Z, Ctrl+Shift+Z, Ctrl+E', (t) async {
     final (engine, services) = await pumpApp(t);
     await ctrl(t, LogicalKeyboardKey.keyO);
     expect(engine.docs, hasLength(1));
@@ -110,7 +63,7 @@ void main() {
     expect(engine.doc.calls, contains('redo'));
     expect(engine.doc.width, 800);
 
-    await ctrl(t, LogicalKeyboardKey.keyS);
+    await ctrl(t, LogicalKeyboardKey.keyE);
     expect(find.text('Exportar imagen'), findsOneWidget);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
@@ -378,7 +331,7 @@ void main() {
     await pumpApp(t, services: services);
     await openPhoto(t);
     expect(find.text('Primeros pasos'), findsOneWidget);
-    expect(find.textContaining('Rueda del ratón'), findsOneWidget);
+    expect(find.textContaining('Rueda: zoom'), findsOneWidget);
     await t.tap(find.text('Entendido'));
     await t.pumpAndSettle();
     expect(find.text('Primeros pasos'), findsNothing);
@@ -388,7 +341,8 @@ void main() {
   testWidgets('phone layout uses a bottom bar and sheets', (t) async {
     final (engine, _) = await pumpApp(t, size: phone, platform: TargetPlatform.android);
     await openPhoto(t);
-    for (final label in ['Ajustes', 'Capas', 'Recortar', 'Girar', 'Quitar fondo']) {
+    expect(find.byTooltip('Elegir herramienta'), findsOneWidget);
+    for (final label in ['Ajustes', 'Capas', 'Recortar', 'Más']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.byType(TabBar), findsNothing);
@@ -411,10 +365,21 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Curva de tonos'), findsNothing);
 
-    await t.tap(find.text('Girar'));
+    await t.tap(find.text('Más'));
     await t.pumpAndSettle();
+    expect(find.text('Quitar el fondo de la capa seleccionada'), findsOneWidget);
     await t.tap(find.text('Girar 90° a la derecha'));
     await t.pumpAndSettle();
     expect(engine.doc.calls, contains('rotate90:true'));
+
+    // Tool picker sheet.
+    await t.tap(find.byTooltip('Elegir herramienta'));
+    await t.pumpAndSettle();
+    expect(find.text('Herramientas'), findsOneWidget);
+    await t.tap(find.text('Pincel'));
+    await t.pumpAndSettle();
+    expect(find.text('Pincel'), findsWidgets); // bottom bar shows the tool
+    expect(find.text('Herramientas'), findsNothing);
+    expect(find.text(toolInfo[Tool.brush]!.touchHelp), findsOneWidget);
   });
 }

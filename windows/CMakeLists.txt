@@ -134,6 +134,11 @@ install(FILES
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# Licence of the Noto Sans font embedded in the Rust engine (OFL-1.1 requires shipping it).
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../rust/assets/fonts/OFL.txt"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/licenses" RENAME "NotoSans-OFL.txt"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

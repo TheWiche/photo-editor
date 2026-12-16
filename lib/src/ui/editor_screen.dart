@@ -1,14 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide BlendMode;
 import 'package:flutter/services.dart';
 
 import '../editor/editor_controller.dart';
+import '../editor/tools.dart';
+import '../engine/engine.dart';
 import 'adjustments_panel.dart';
 import 'app_scope.dart';
 import 'canvas_view.dart';
 import 'crop.dart';
 import 'layers_panel.dart';
+import 'text_dialog.dart';
 import 'theme.dart';
 import 'tips.dart';
+import 'tool_options.dart';
 
 /// Width from which side panels are shown instead of bottom sheets.
 const wideLayoutBreakpoint = 820.0;
@@ -60,6 +64,7 @@ class _EditorScreenState extends State<EditorScreen> {
     final info = c.info;
     if (info == null || _crop != null) return;
     setState(() {
+      _phonePanel = _PhonePanel.none;
       _crop = CropController(
         Size(info.width.toDouble(), info.height.toDouble()),
       );
@@ -98,6 +103,21 @@ class _EditorScreenState extends State<EditorScreen> {
     if (!full) await c.crop(x, y, w, h);
   }
 
+  // ---------------------------------------------------------------- text
+
+  /// Text tool: edit the tapped text layer or add a new one at [at].
+  Future<void> _onTextRequest(LayerInfo? layer, DocPoint? at) async {
+    final scope = AppScope.of(context);
+    final c = scope.controller;
+    if (layer != null) {
+      await c.setActive(layer.id);
+      if (!mounted) return;
+      await editTextLayer(context, c, layer);
+      return;
+    }
+    await addTextFlow(context, c, scope.tools, at: at);
+  }
+
   // --------------------------------------------------------------- build
 
   @override
@@ -107,50 +127,82 @@ class _EditorScreenState extends State<EditorScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= wideLayoutBreakpoint;
-        final body = _canvasArea(c, wide);
+        final body = _canvasArea(c, scope.tools, wide);
         return wide ? _wideLayout(c, body) : _phoneLayout(c, body);
       },
     );
   }
 
-  Widget _canvasArea(EditorController c, bool wide) {
+  Widget _canvasArea(EditorController c, ToolController tools, bool wide) {
     final crop = _crop;
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Positioned.fill(
-          child: ListenableBuilder(
-            listenable: c,
-            builder: (context, _) => CanvasView(controller: c, crop: crop),
+        if (crop == null)
+          ToolOptionsBar(
+            controller: c,
+            tools: tools,
+            onAddText: () => _onTextRequest(null, null),
+          ),
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([c, tools]),
+                  builder: (context, _) => CanvasView(
+                    controller: c,
+                    tools: tools,
+                    crop: crop,
+                    onTextRequest: _onTextRequest,
+                  ),
+                ),
+              ),
+              if (_showTips && crop == null)
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  right: wide ? null : 12,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: TipsCard(onDismiss: _dismissTips, wide: wide),
+                  ),
+                ),
+              if (crop != null)
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 12,
+                  child: Center(
+                    child: CropBar(
+                      controller: crop,
+                      onCancel: _cancelCrop,
+                      onApply: () => _applyCrop(c),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
-        if (_showTips && crop == null)
-          Positioned(
-            top: 12,
-            left: 12,
-            right: wide ? null : 12,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: TipsCard(onDismiss: _dismissTips, wide: wide),
-            ),
-          ),
-        if (crop != null)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 12,
-            child: Center(
-              child: CropBar(
-                controller: crop,
-                onCancel: _cancelCrop,
-                onApply: () => _applyCrop(c),
-              ),
-            ),
-          ),
       ],
     );
   }
 
-  List<_Tool> _tools(EditorController c) {
+  List<_Tool> _toolButtons(ToolController tools) => [
+    for (final t in Tool.values)
+      _Tool(
+        toolIcons[t]!,
+        toolInfo[t]!.label,
+        context.withShortcut(toolInfo[t]!.label, toolInfo[t]!.shortcut),
+        () {
+          if (_crop != null) _cancelCrop();
+          tools.tool = t;
+        },
+        selected: tools.tool == t && _crop == null,
+      ),
+  ];
+
+  List<_Tool> _imageActions(EditorController c) {
     final actions = AppScope.of(context).actions;
     return [
       _Tool(
@@ -198,7 +250,7 @@ class _EditorScreenState extends State<EditorScreen> {
   // ---------------------------------------------------------- wide layout
 
   Widget _wideLayout(EditorController c, Widget canvas) {
-    final tools = _tools(c);
+    final tools = AppScope.of(context).tools;
     final cropping = _crop != null;
     return Scaffold(
       appBar: PreferredSize(
@@ -211,24 +263,33 @@ class _EditorScreenState extends State<EditorScreen> {
           Container(
             width: 60,
             color: AppColors.panel,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              children: [
-                for (final (i, t) in tools.indexed) ...[
-                  if (i == tools.length - 1)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 14),
-                      child: Divider(),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: _RailButton(
-                      tool: t,
-                      enabled: !cropping || t.selected,
-                    ),
+            child: ListenableBuilder(
+              listenable: tools,
+              builder: (context, _) {
+                final toolButtons = _toolButtons(tools);
+                final actions = _imageActions(c);
+                Widget button(_Tool t, {bool enabled = true}) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: _RailButton(tool: t, enabled: enabled),
+                );
+                const divider = Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+                  child: Divider(),
+                );
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    children: [
+                      for (final t in toolButtons) button(t),
+                      divider,
+                      for (final t in actions.take(5))
+                        button(t, enabled: !cropping || t.selected),
+                      divider,
+                      button(actions.last, enabled: !cropping),
+                    ],
                   ),
-                ],
-              ],
+                );
+              },
             ),
           ),
           const VerticalDivider(width: 1),
@@ -247,8 +308,10 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _phoneLayout(EditorController c, Widget canvas) {
     final scope = AppScope.of(context);
+    final tools = scope.tools;
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 12,
         title: ListenableBuilder(
           listenable: c,
           builder: (context, _) => _DocTitle(controller: c, compact: true),
@@ -269,21 +332,54 @@ class _EditorScreenState extends State<EditorScreen> {
                   onPressed: c.canRedo ? c.redo : null,
                   icon: const Icon(Icons.redo),
                 ),
+                IconButton(
+                  tooltip: 'Guardar proyecto',
+                  onPressed: () => scope.actions.saveProject(),
+                  icon: Icon(
+                    c.isDirty ? Icons.save_outlined : Icons.cloud_done_outlined,
+                  ),
+                ),
               ],
             ),
-          ),
-          IconButton(
-            tooltip: 'Exportar',
-            onPressed: scope.actions.exportImage,
-            icon: const Icon(Icons.ios_share),
           ),
           PopupMenuButton<String>(
             tooltip: 'Más opciones',
             onSelected: (v) {
-              if (v == 'open') scope.actions.openPhoto();
-              if (v == 'add') scope.actions.addLayerFromFile();
+              switch (v) {
+                case 'export':
+                  scope.actions.exportImage();
+                case 'saveAs':
+                  scope.actions.saveProject(asNew: true);
+                case 'projects':
+                  scope.actions.showProjects();
+                case 'open':
+                  scope.actions.openPhoto();
+                case 'add':
+                  scope.actions.addLayerFromFile();
+              }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'export',
+                child: ListTile(
+                  leading: Icon(Icons.ios_share),
+                  title: Text('Exportar imagen'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'saveAs',
+                child: ListTile(
+                  leading: Icon(Icons.save_as_outlined),
+                  title: Text('Guardar como proyecto nuevo'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'projects',
+                child: ListTile(
+                  leading: Icon(Icons.collections_outlined),
+                  title: Text('Mis proyectos'),
+                ),
+              ),
               PopupMenuItem(
                 value: 'open',
                 child: ListTile(
@@ -302,8 +398,8 @@ class _EditorScreenState extends State<EditorScreen> {
           ),
         ],
       ),
-      // The panel is docked under the canvas (not a modal sheet) so the
-      // photo stays visible while adjusting.
+      // Panels are docked under the canvas (not modal) so the photo stays
+      // visible while adjusting.
       body: Column(
         children: [
           Expanded(child: canvas),
@@ -319,40 +415,47 @@ class _EditorScreenState extends State<EditorScreen> {
       ),
       bottomNavigationBar: _crop != null
           ? null
-          : _PhoneToolbar(
-              items: [
-                _Tool(
-                  Icons.tune,
-                  'Ajustes',
-                  'Brillo, contraste, saturación y curva',
-                  () => _togglePanel(_PhonePanel.adjustments),
-                  selected: _phonePanel == _PhonePanel.adjustments,
-                ),
-                _Tool(
-                  Icons.layers_outlined,
-                  'Capas',
-                  'Capas, opacidad y fusión',
-                  () => _togglePanel(_PhonePanel.layers),
-                  selected: _phonePanel == _PhonePanel.layers,
-                ),
-                _Tool(Icons.crop, 'Recortar', 'Recortar la imagen', () {
-                  _startCrop(c);
-                }),
-                _Tool(
-                  Icons.rotate_90_degrees_ccw_outlined,
-                  'Girar',
-                  'Girar y voltear',
-                  () => _openSheet(
-                    _TransformSheet(tools: _tools(c).sublist(1, 5)),
+          : ListenableBuilder(
+              listenable: tools,
+              builder: (context, _) => _PhoneToolbar(
+                items: [
+                  _Tool(
+                    toolIcons[tools.tool]!,
+                    toolInfo[tools.tool]!.label,
+                    'Elegir herramienta',
+                    () => _openSheet(
+                      _ToolGrid(tools: _toolButtons(tools)),
+                      title: 'Herramientas',
+                    ),
+                    selected: tools.tool != Tool.hand,
                   ),
-                ),
-                _Tool(
-                  Icons.auto_fix_high_outlined,
-                  'Quitar fondo',
-                  'Quitar el fondo de la capa seleccionada',
-                  scope.actions.removeBackground,
-                ),
-              ],
+                  _Tool(
+                    Icons.tune,
+                    'Ajustes',
+                    'Brillo, contraste, saturación y curva',
+                    () => _togglePanel(_PhonePanel.adjustments),
+                    selected: _phonePanel == _PhonePanel.adjustments,
+                  ),
+                  _Tool(
+                    Icons.layers_outlined,
+                    'Capas',
+                    'Capas, opacidad y fusión',
+                    () => _togglePanel(_PhonePanel.layers),
+                    selected: _phonePanel == _PhonePanel.layers,
+                  ),
+                  _Tool(Icons.crop, 'Recortar', 'Recortar la imagen', () {
+                    _startCrop(c);
+                  }),
+                  _Tool(
+                    Icons.more_horiz,
+                    'Más',
+                    'Girar, voltear y quitar fondo',
+                    () => _openSheet(
+                      _ActionList(tools: _imageActions(c).sublist(1)),
+                    ),
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -360,7 +463,7 @@ class _EditorScreenState extends State<EditorScreen> {
   void _togglePanel(_PhonePanel p) =>
       setState(() => _phonePanel = _phonePanel == p ? _PhonePanel.none : p);
 
-  void _openSheet(Widget child) {
+  void _openSheet(Widget child, {String? title}) {
     final scope = AppScope.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -369,7 +472,24 @@ class _EditorScreenState extends State<EditorScreen> {
         controller: scope.controller,
         services: scope.services,
         actions: scope.actions,
-        child: SafeArea(child: child),
+        tools: scope.tools,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              child,
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -465,7 +585,9 @@ class _RailButton extends StatelessWidget {
           fixedSize: const Size(44, 44),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           backgroundColor: tool.selected ? const Color(0xFF23314D) : null,
-          foregroundColor: tool.accent ? AppColors.accent : AppColors.text,
+          foregroundColor: tool.selected || tool.accent
+              ? AppColors.accent
+              : AppColors.text,
         ),
         icon: RotatedBox(
           quarterTurns: tool.quarterTurns,
@@ -496,7 +618,11 @@ class _TopBar extends StatelessWidget {
           listenable: c,
           builder: (context, _) => Row(
             children: [
-              const Icon(Icons.filter_hdr_outlined, color: AppColors.accent, size: 22),
+              const Icon(
+                Icons.filter_hdr_outlined,
+                color: AppColors.accent,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Text(
                 'Estudio Foto',
@@ -506,6 +632,11 @@ class _TopBar extends StatelessWidget {
               ),
               const SizedBox(width: 18),
               Expanded(child: _DocTitle(controller: c)),
+              IconButton(
+                tooltip: 'Mis proyectos',
+                onPressed: actions.showProjects,
+                icon: const Icon(Icons.collections_outlined),
+              ),
               IconButton(
                 tooltip: context.withShortcut('Abrir otra foto', 'Ctrl+O'),
                 onPressed: actions.openPhoto,
@@ -522,9 +653,21 @@ class _TopBar extends StatelessWidget {
                 onPressed: c.canRedo ? c.redo : null,
                 icon: const Icon(Icons.redo),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Tooltip(
-                message: context.withShortcut('Exportar imagen', 'Ctrl+S'),
+                message: context.withShortcut(
+                  'Guardar en «Mis proyectos»',
+                  'Ctrl+S',
+                ),
+                child: OutlinedButton.icon(
+                  onPressed: () => actions.saveProject(),
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: const Text('Guardar'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: context.withShortcut('Exportar imagen', 'Ctrl+E'),
                 child: FilledButton.icon(
                   onPressed: actions.exportImage,
                   icon: const Icon(Icons.file_download_outlined, size: 18),
@@ -551,13 +694,57 @@ class _DocTitle extends StatelessWidget {
     final info = controller.info;
     final name = controller.documentName ?? '';
     final size = info == null ? '' : '${info.width} × ${info.height} px';
+    final status = controller.isDirty
+        ? 'Sin guardar'
+        : (controller.project != null ? 'Guardado' : '');
+    final statusWidget = status.isEmpty
+        ? const SizedBox.shrink()
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: controller.isDirty
+                      ? const Color(0xFFFFC93C)
+                      : const Color(0xFF4CD787),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                status,
+                key: const ValueKey('save-status'),
+                style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+              ),
+            ],
+          );
     if (compact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall),
-          Text(size, style: text.bodySmall?.copyWith(color: AppColors.textMuted)),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleSmall,
+          ),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  size,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              statusWidget,
+            ],
+          ),
         ],
       );
     }
@@ -573,6 +760,8 @@ class _DocTitle extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Text(size, style: text.bodySmall?.copyWith(color: AppColors.textMuted)),
+        const SizedBox(width: 12),
+        statusWidget,
       ],
     );
   }
@@ -660,8 +849,57 @@ class _PhoneToolbar extends StatelessWidget {
   }
 }
 
-class _TransformSheet extends StatelessWidget {
-  const _TransformSheet({required this.tools});
+/// Phone: grid of tools in a sheet.
+class _ToolGrid extends StatelessWidget {
+  const _ToolGrid({required this.tools});
+
+  final List<_Tool> tools;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Wrap(
+        alignment: WrapAlignment.spaceEvenly,
+        runSpacing: 8,
+        children: [
+          for (final t in tools)
+            SizedBox(
+              width: 104,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  Navigator.pop(context);
+                  t.onPressed();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: t.selected ? const Color(0xFF23314D) : null,
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        t.icon,
+                        color: t.selected ? AppColors.accent : AppColors.text,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(t.label, style: text.labelMedium),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionList extends StatelessWidget {
+  const _ActionList({required this.tools});
 
   final List<_Tool> tools;
 
@@ -674,9 +912,18 @@ class _TransformSheet extends StatelessWidget {
         children: [
           for (final t in tools)
             ListTile(
-              leading: RotatedBox(quarterTurns: t.quarterTurns, child: Icon(t.icon)),
+              leading: RotatedBox(
+                quarterTurns: t.quarterTurns,
+                child: Icon(
+                  t.icon,
+                  color: t.accent ? AppColors.accent : null,
+                ),
+              ),
               title: Text(t.tooltip),
-              onTap: t.onPressed,
+              onTap: () {
+                Navigator.pop(context);
+                t.onPressed();
+              },
             ),
         ],
       ),

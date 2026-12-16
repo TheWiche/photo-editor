@@ -57,6 +57,73 @@ void main() {
     }
   });
 
+  testWidgets('layers, text, selection, painting and projects', (tester) async {
+    const engine = RustPhotoEngine();
+    final doc = await engine.open(await samplePng(), 'muestra.png');
+    final base = doc.info().activeLayer;
+
+    await doc.setLayerPosition(base, 10, 20, commit: true);
+    await doc.setLayerScale(base, 0.5, commit: true);
+    var layer = doc.info().layers.single;
+    expect(layer.scale, closeTo(0.5, 1e-6));
+
+    await doc.addTextLayer(
+      const TextSpec(
+        content: 'Hola',
+        size: 48,
+        color: 0xFFFFFFFF,
+        bold: true,
+        align: TextAlignment.center,
+      ),
+    );
+    var info = doc.info();
+    expect(info.layers, hasLength(2));
+    layer = info.layers.last;
+    expect(layer.kind, LayerKind.text);
+    expect(layer.width, greaterThan(0));
+    await doc.setText(
+      layer.id,
+      layer.text!.copyWith(content: 'Adiós'),
+      commit: true,
+    );
+    expect(doc.info().layers.last.text!.content, 'Adiós');
+
+    await doc.setActive(base);
+    await doc.selectRect(
+      const DocRect(x: 100, y: 100, width: 200, height: 100),
+      SelectionMode.replace,
+    );
+    expect(doc.info().selection, isNotNull);
+    final mask = await doc.selectionMask(320);
+    expect(mask, isNotNull);
+    expect(mask!.rgba.length, mask.width * mask.height * 4);
+    await doc.featherSelection(4);
+    await doc.copySelectionToLayer();
+    expect(doc.info().layers, hasLength(3));
+    await doc.invertSelection();
+    await doc.deselect();
+    expect(doc.info().selection, isNull);
+
+    await doc.addEmptyLayer();
+    await doc.paintStroke(
+      const [DocPoint(x: 10, y: 10), DocPoint(x: 200, y: 150)],
+      const BrushSettings(size: 20, hardness: 0.8, opacity: 1, color: 0xFFFF0000),
+      erase: false,
+    );
+    info = doc.info();
+    expect(info.canUndo, isTrue);
+
+    final bytes = await doc.saveProject();
+    final thumb = await doc.thumbnail(128);
+    expect(thumb.sublist(1, 4), 'PNG'.codeUnits);
+    final reopened = await engine.openProject(bytes);
+    final again = reopened.info();
+    expect(again.layers.map((l) => l.kind), info.layers.map((l) => l.kind));
+    expect(again.layers[1].text!.content, 'Adiós');
+    reopened.dispose();
+    doc.dispose();
+  });
+
   testWidgets('remove background with the real model', (tester) async {
     const engine = RustPhotoEngine();
     expect(engine.backgroundModelPath(modelDir), isNotNull);

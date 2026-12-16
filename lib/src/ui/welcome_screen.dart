@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 import 'app_scope.dart';
+import 'projects_view.dart';
 import 'theme.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppScope.of(context).controller,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final scope = AppScope.of(context);
     final text = Theme.of(context).textTheme;
     final desktop = context.isDesktop;
+    final hasProjects = scope.controller.projects.isNotEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -19,7 +26,7 @@ class WelcomeScreen extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
+              constraints: BoxConstraints(maxWidth: hasProjects ? 720 : 460),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -64,25 +71,60 @@ class WelcomeScreen extends StatelessWidget {
                         : 'Formatos admitidos: JPG, PNG y WebP',
                     style: text.bodySmall?.copyWith(color: AppColors.textMuted),
                   ),
-                  const SizedBox(height: 36),
-                  const _Feature(
-                    icon: Icons.layers_outlined,
-                    title: 'Capas',
-                    body: 'Combina varias imágenes con opacidad y modos de '
-                        'fusión.',
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => showLicensePage(
+                        context: context,
+                        applicationName: 'Estudio Foto',
+                      ),
+                      child: const Text('Licencias'),
+                    ),
                   ),
-                  const _Feature(
-                    icon: Icons.tune,
-                    title: 'Ajustes y curva de tonos',
-                    body: 'Brillo, contraste y saturación sin estropear el '
-                        'original. Siempre puedes deshacer.',
-                  ),
-                  const _Feature(
-                    icon: Icons.auto_fix_high_outlined,
-                    title: 'Quitar fondo',
-                    body: 'Recorta personas y objetos automáticamente con un '
-                        'modelo que funciona sin conexión.',
-                  ),
+                  const SizedBox(height: 24),
+                  if (hasProjects) ...[
+                    Text(
+                      'Mis proyectos',
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Continúa donde lo dejaste.',
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                    ProjectsGrid(
+                      controller: scope.controller,
+                      onOpen: scope.actions.openProject,
+                      shrinkWrap: true,
+                    ),
+                  ] else ...[
+                    const _Feature(
+                      icon: Icons.layers_outlined,
+                      title: 'Capas, texto y pincel',
+                      body:
+                          'Combina imágenes, escribe, pinta y borra con '
+                          'opacidad y modos de fusión.',
+                    ),
+                    const _Feature(
+                      icon: Icons.tune,
+                      title: 'Ajustes y selecciones',
+                      body:
+                          'Brillo, contraste, saturación y curva sin '
+                          'estropear el original. Selecciona con lazo o '
+                          'varita mágica.',
+                    ),
+                    const _Feature(
+                      icon: Icons.auto_fix_high_outlined,
+                      title: 'Quitar fondo',
+                      body:
+                          'Recorta personas y objetos automáticamente con '
+                          'un modelo que funciona sin conexión.',
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -109,7 +151,11 @@ class _AppMark extends StatelessWidget {
           colors: [Color(0xFF8FB5FF), Color(0xFF4F6FD8)],
         ),
       ),
-      child: const Icon(Icons.filter_hdr_outlined, color: Colors.white, size: 30),
+      child: const Icon(
+        Icons.filter_hdr_outlined,
+        color: Colors.white,
+        size: 30,
+      ),
     );
   }
 }

@@ -1,16 +1,20 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'editor/editor_controller.dart';
 import 'editor/preview_decoder.dart';
-import 'engine/engine.dart';
+import 'editor/tools.dart';
+import 'engine/engine.dart' show PhotoEngine;
 import 'services/platform_services.dart';
+import 'services/project_store.dart';
 import 'ui/app_scope.dart';
 import 'ui/background_removal.dart';
 import 'ui/editor_screen.dart';
 import 'ui/export_dialog.dart';
+import 'ui/projects_view.dart';
 import 'ui/theme.dart';
 import 'ui/welcome_screen.dart';
 
@@ -21,13 +25,17 @@ class EstudioApp extends StatelessWidget {
     super.key,
     required this.engine,
     required this.services,
+    required this.store,
     this.decoder,
     this.platform,
+    this.autosaveDelay = const Duration(seconds: 3),
   });
 
   final PhotoEngine engine;
   final PlatformServices services;
+  final ProjectStore store;
   final PreviewDecoder? decoder;
+  final Duration autosaveDelay;
 
   /// Overrides the target platform (tests).
   final TargetPlatform? platform;
@@ -41,7 +49,13 @@ class EstudioApp extends StatelessWidget {
       darkTheme: buildAppTheme(platform: platform),
       themeMode: ThemeMode.dark,
       locale: const Locale('es'),
-      home: HomePage(engine: engine, services: services, decoder: decoder),
+      home: HomePage(
+        engine: engine,
+        services: services,
+        store: store,
+        decoder: decoder,
+        autosaveDelay: autosaveDelay,
+      ),
     );
   }
 }
@@ -51,12 +65,16 @@ class HomePage extends StatefulWidget {
     super.key,
     required this.engine,
     required this.services,
+    required this.store,
     this.decoder,
+    this.autosaveDelay = const Duration(seconds: 3),
   });
 
   final PhotoEngine engine;
   final PlatformServices services;
+  final ProjectStore store;
   final PreviewDecoder? decoder;
+  final Duration autosaveDelay;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -64,7 +82,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> implements AppActions {
   late final EditorController _controller;
+  final _tools = ToolController();
   late final StreamSubscription<AppNotice> _noticeSub;
+  late final AppLifecycleListener _lifecycle;
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   bool _picking = false;
 
@@ -74,15 +94,21 @@ class _HomePageState extends State<HomePage> implements AppActions {
     _controller = EditorController(
       engine: widget.engine,
       services: widget.services,
+      store: widget.store,
       decoder: widget.decoder,
+      autosaveDelay: widget.autosaveDelay,
     );
     _noticeSub = _controller.notices.listen(_showNotice);
+    _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startup());
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _noticeSub.cancel();
     _controller.dispose();
+    _tools.dispose();
     super.dispose();
   }
 
@@ -111,33 +137,125 @@ class _HomePageState extends State<HomePage> implements AppActions {
       );
   }
 
+  // ------------------------------------------------------- startup / exit
+
+  Future<void> _startup() async {
+    await _controller.refreshProjects();
+    AutosaveInfo? info;
+    try {
+      info = await widget.store.readAutosaveInfo();
+    } catch (_) {}
+    if (info == null || !mounted) return;
+    final recover = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.restore),
+        title: const Text('Recuperar trabajo sin guardar'),
+        content: Text(
+          'La última vez la aplicación se cerró sin guardar «${info!.name}» '
+          '(${formatDate(info.savedAt)}). ¿Quieres recuperarlo?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Descartar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Recuperar'),
+          ),
+        ],
+      ),
+    );
+    if (recover == true) {
+      final ok = await _controller.recoverAutosave(info);
+      if (ok) {
+        _controller.notify(
+          'Trabajo recuperado. Guárdalo para conservarlo en «Mis proyectos».',
+        );
+      }
+    } else {
+      await _controller.discardAutosave();
+    }
+  }
+
+  Future<AppExitResponse> _onExitRequested() async {
+    if (!_controller.isDirty) return AppExitResponse.exit;
+    final choice = await _askUnsaved(
+      title: '¿Salir sin guardar?',
+      discardLabel: 'Salir sin guardar',
+      saveLabel: 'Guardar y salir',
+    );
+    switch (choice) {
+      case _Unsaved.save:
+        return await saveProject() ? AppExitResponse.exit : AppExitResponse.cancel;
+      case _Unsaved.discard:
+        await _controller.discardAutosave();
+        return AppExitResponse.exit;
+      case _Unsaved.cancel:
+        return AppExitResponse.cancel;
+    }
+  }
+
+  Future<_Unsaved> _askUnsaved({
+    required String title,
+    required String discardLabel,
+    required String saveLabel,
+  }) async {
+    final name = _controller.documentName ?? 'La imagen';
+    final r = await showDialog<_Unsaved>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded),
+        title: Text(title),
+        content: Text(
+          '«$name» tiene cambios que no están guardados en «Mis proyectos». '
+          'Si continúas sin guardar, se perderán.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, _Unsaved.cancel),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            onPressed: () => Navigator.pop(c, _Unsaved.discard),
+            child: Text(discardLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, _Unsaved.save),
+            child: Text(saveLabel),
+          ),
+        ],
+      ),
+    );
+    return r ?? _Unsaved.cancel;
+  }
+
+  /// True when it is fine to replace the open document.
+  Future<bool> _confirmDiscard() async {
+    if (!_controller.hasDocument || !_controller.isDirty) return true;
+    switch (await _askUnsaved(
+      title: 'Hay cambios sin guardar',
+      discardLabel: 'Descartar cambios',
+      saveLabel: 'Guardar',
+    )) {
+      case _Unsaved.save:
+        return saveProject();
+      case _Unsaved.discard:
+        return true;
+      case _Unsaved.cancel:
+        return false;
+    }
+  }
+
   // ------------------------------------------------------------ actions
 
   @override
   Future<void> openPhoto() async {
     if (_picking || _controller.isBusy) return;
-    if (_controller.canUndo) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('¿Abrir otra foto?'),
-          content: const Text(
-            'Los cambios que no hayas exportado se perderán.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Abrir otra'),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
+    if (!await _confirmDiscard()) return;
     final file = await _pick('Abrir foto');
     if (file != null) await _controller.openImage(file);
   }
@@ -154,8 +272,10 @@ class _HomePageState extends State<HomePage> implements AppActions {
     try {
       return await widget.services.pickImage(dialogTitle: title);
     } catch (e) {
-      _controller.notify('No se pudo abrir el selector de archivos: $e',
-          isError: true);
+      _controller.notify(
+        'No se pudo abrir el selector de archivos: $e',
+        isError: true,
+      );
       return null;
     } finally {
       _picking = false;
@@ -174,6 +294,99 @@ class _HomePageState extends State<HomePage> implements AppActions {
     await runBackgroundRemovalFlow(context, _controller);
   }
 
+  @override
+  Future<bool> saveProject({bool asNew = false}) async {
+    if (!_controller.hasDocument || _controller.isBusy) return false;
+    final project = _controller.project;
+    if (project == null || asNew) {
+      final name = await askProjectName(
+        context,
+        initial: project == null
+            ? _controller.baseName
+            : '${project.name} (copia)',
+        title: asNew ? 'Guardar como proyecto nuevo' : 'Guardar proyecto',
+        action: 'Guardar',
+      );
+      if (name == null) return false;
+      return _controller.saveProject(name: name, asNew: true);
+    }
+    return _controller.saveProject();
+  }
+
+  @override
+  Future<void> openProject(ProjectEntry entry) async {
+    if (_controller.isBusy) return;
+    if (_controller.project?.id == entry.id && !_controller.isDirty) return;
+    if (!await _confirmDiscard()) return;
+    await _controller.openProject(entry);
+  }
+
+  @override
+  Future<void> showProjects() async {
+    await _controller.refreshProjects();
+    if (!mounted) return;
+    final scope = AppScope(
+      controller: _controller,
+      services: widget.services,
+      actions: this,
+      tools: _tools,
+      child: const SizedBox.shrink(),
+    );
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ProjectsPage(scope: scope)),
+    );
+  }
+
+  // ---------------------------------------------------------- shortcuts
+
+  VoidCallback _doc(VoidCallback f) => () {
+    if (_controller.hasDocument && !_controller.isBusy) f();
+  };
+
+  Map<ShortcutActivator, VoidCallback> get _bindings => {
+    const SingleActivator(LogicalKeyboardKey.keyO, control: true): openPhoto,
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+        _controller.undo,
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true):
+        _controller.redo,
+    const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+        _controller.redo,
+    const SingleActivator(LogicalKeyboardKey.keyS, control: true): _doc(
+      saveProject,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true):
+        _doc(() => saveProject(asNew: true)),
+    const SingleActivator(LogicalKeyboardKey.keyE, control: true): exportImage,
+    const SingleActivator(LogicalKeyboardKey.keyA, control: true): _doc(
+      _controller.selectAll,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyD, control: true): _doc(
+      _controller.deselect,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyI, control: true, shift: true):
+        _doc(_controller.invertSelection),
+    const SingleActivator(LogicalKeyboardKey.keyJ, control: true): _doc(() {
+      if (_controller.hasSelection) _controller.copySelectionToLayer();
+    }),
+    const SingleActivator(LogicalKeyboardKey.delete): _doc(() {
+      if (_controller.hasSelection) _controller.deleteSelection();
+    }),
+    const SingleActivator(LogicalKeyboardKey.backspace): _doc(() {
+      if (_controller.hasSelection) _controller.deleteSelection();
+    }),
+    const SingleActivator(LogicalKeyboardKey.escape): _doc(
+      _controller.deselect,
+    ),
+    const SingleActivator(LogicalKeyboardKey.bracketLeft): _doc(
+      () => _tools.resizeBrush(bigger: false),
+    ),
+    const SingleActivator(LogicalKeyboardKey.bracketRight): _doc(
+      () => _tools.resizeBrush(bigger: true),
+    ),
+    for (final e in toolInfo.entries)
+      SingleActivator(e.value.key): _doc(() => _tools.tool = e.key),
+  };
+
   // -------------------------------------------------------------- build
 
   @override
@@ -182,24 +395,11 @@ class _HomePageState extends State<HomePage> implements AppActions {
       controller: _controller,
       services: widget.services,
       actions: this,
+      tools: _tools,
       child: ScaffoldMessenger(
         key: _messenger,
         child: CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.keyO, control: true):
-                openPhoto,
-            const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
-                _controller.undo,
-            const SingleActivator(
-              LogicalKeyboardKey.keyZ,
-              control: true,
-              shift: true,
-            ): _controller.redo,
-            const SingleActivator(LogicalKeyboardKey.keyY, control: true):
-                _controller.redo,
-            const SingleActivator(LogicalKeyboardKey.keyS, control: true):
-                exportImage,
-          },
+          bindings: _bindings,
           child: Focus(
             autofocus: true,
             child: ListenableBuilder(
@@ -227,6 +427,8 @@ class _HomePageState extends State<HomePage> implements AppActions {
     );
   }
 }
+
+enum _Unsaved { save, discard, cancel }
 
 class BusyOverlay extends StatelessWidget {
   const BusyOverlay({super.key, this.label});

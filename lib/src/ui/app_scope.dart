@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../editor/editor_controller.dart';
+import '../editor/tools.dart';
 import '../services/platform_services.dart';
+import '../services/project_store.dart';
 import 'theme.dart';
 
 /// Actions that need dialogs or file pickers.
@@ -10,6 +12,11 @@ abstract interface class AppActions {
   Future<void> addLayerFromFile();
   Future<void> exportImage();
   Future<void> removeBackground();
+
+  /// Saves into "Mis proyectos"; asks for a name the first time.
+  Future<bool> saveProject({bool asNew = false});
+  Future<void> openProject(ProjectEntry entry);
+  Future<void> showProjects();
 }
 
 class AppScope extends InheritedWidget {
@@ -18,12 +25,14 @@ class AppScope extends InheritedWidget {
     required this.controller,
     required this.services,
     required this.actions,
+    required this.tools,
     required super.child,
   });
 
   final EditorController controller;
   final PlatformServices services;
   final AppActions actions;
+  final ToolController tools;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -35,7 +44,8 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope oldWidget) =>
       controller != oldWidget.controller ||
       services != oldWidget.services ||
-      actions != oldWidget.actions;
+      actions != oldWidget.actions ||
+      tools != oldWidget.tools;
 }
 
 extension PlatformContext on BuildContext {

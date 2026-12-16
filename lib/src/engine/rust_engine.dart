@@ -12,6 +12,10 @@ class RustPhotoEngine implements PhotoEngine {
       _RustDocument(await rust.Editor.open(bytes: bytes, name: name));
 
   @override
+  Future<EditorDocument> openProject(Uint8List bytes) async =>
+      _RustDocument(await rust.Editor.openProject(bytes: bytes));
+
+  @override
   ModelInfo backgroundModel() => rust.backgroundModel();
 
   @override
@@ -38,6 +42,9 @@ class _RustDocument implements EditorDocument {
   @override
   Future<void> addLayer(Uint8List bytes, String name) =>
       _e.addLayer(bytes: bytes, name: name);
+
+  @override
+  Future<void> addEmptyLayer() => _e.addEmptyLayer();
 
   @override
   Future<void> duplicateLayer(int id) => _e.duplicateLayer(id: id);
@@ -72,6 +79,25 @@ class _RustDocument implements EditorDocument {
   }) => _e.setAdjustments(id: id, adjustments: adjustments, commit: commit);
 
   @override
+  Future<void> setLayerPosition(
+    int id,
+    int x,
+    int y, {
+    required bool commit,
+  }) => _e.setLayerPosition(id: id, x: x, y: y, commit: commit);
+
+  @override
+  Future<void> setLayerScale(int id, double scale, {required bool commit}) =>
+      _e.setLayerScale(id: id, scale: scale, commit: commit);
+
+  @override
+  Future<void> addTextLayer(TextSpec spec) => _e.addTextLayer(spec: spec);
+
+  @override
+  Future<void> setText(int id, TextSpec spec, {required bool commit}) =>
+      _e.setText(id: id, spec: spec, commit: commit);
+
+  @override
   Future<void> rotate90({required bool clockwise}) =>
       _e.rotate90(clockwise: clockwise);
 
@@ -82,6 +108,63 @@ class _RustDocument implements EditorDocument {
   @override
   Future<void> crop(int x, int y, int width, int height) =>
       _e.crop(x: x, y: y, width: width, height: height);
+
+  @override
+  Future<void> selectRect(DocRect rect, SelectionMode mode) =>
+      _e.selectRect(rect: rect, mode: mode);
+
+  @override
+  Future<void> selectEllipse(DocRect rect, SelectionMode mode) =>
+      _e.selectEllipse(rect: rect, mode: mode);
+
+  @override
+  Future<void> selectPolygon(List<DocPoint> points, SelectionMode mode) =>
+      _e.selectPolygon(points: points, mode: mode);
+
+  @override
+  Future<void> selectWand(
+    int x,
+    int y, {
+    required int tolerance,
+    required bool contiguous,
+    required SelectionMode mode,
+  }) => _e.selectWand(
+    x: x,
+    y: y,
+    tolerance: tolerance,
+    contiguous: contiguous,
+    mode: mode,
+  );
+
+  @override
+  Future<void> selectAll() => _e.selectAll();
+
+  @override
+  Future<void> invertSelection() => _e.invertSelection();
+
+  @override
+  Future<void> featherSelection(double radius) =>
+      _e.featherSelection(radius: radius);
+
+  @override
+  Future<void> deselect() => _e.deselect();
+
+  @override
+  Future<PreviewImage?> selectionMask(int maxSide) =>
+      _e.selectionMask(maxSide: maxSide);
+
+  @override
+  Future<void> deleteSelection() => _e.deleteSelection();
+
+  @override
+  Future<void> copySelectionToLayer() => _e.copySelectionToLayer();
+
+  @override
+  Future<void> paintStroke(
+    List<DocPoint> points,
+    BrushSettings brush, {
+    required bool erase,
+  }) => _e.paintStroke(points: points, brush: brush, erase: erase);
 
   @override
   Future<void> undo() => _e.undo();
@@ -100,6 +183,12 @@ class _RustDocument implements EditorDocument {
   @override
   Future<void> removeBackground(String modelPath) =>
       _e.removeBackground(modelPath: modelPath);
+
+  @override
+  Future<Uint8List> saveProject() => _e.saveProject();
+
+  @override
+  Future<Uint8List> thumbnail(int maxSide) => _e.thumbnail(maxSide: maxSide);
 
   @override
   void dispose() => _e.dispose();

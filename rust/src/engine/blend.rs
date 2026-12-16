@@ -7,9 +7,16 @@ use super::adjust::Compiled;
 use super::raster::Raster;
 use crate::api::editor::BlendMode;
 
-/// One layer ready to be composited: pixels plus everything needed to adjust and blend them.
+/// One layer ready to be composited: a rectangle of `pixels` starting at (`src_x`, `src_y`)
+/// lands on the output at (`dst_x`, `dst_y`), plus everything needed to adjust and blend it.
 pub struct Pass<'a> {
     pub pixels: &'a Raster,
+    pub src_x: u32,
+    pub src_y: u32,
+    pub dst_x: u32,
+    pub dst_y: u32,
+    pub width: u32,
+    pub height: u32,
     pub opacity: f32,
     pub blend: BlendMode,
     pub adjust: Compiled,
@@ -78,19 +85,33 @@ fn to_u8(v: f32) -> u8 {
 }
 
 /// Composites the layers (bottom first) into a straight RGBA8 buffer of `width` x `height`.
-/// Every pass must have exactly that size.
+/// Every pass rectangle must lie inside both its source raster and the output.
 pub fn composite(width: u32, height: u32, passes: &[Pass]) -> Vec<u8> {
     let w = width as usize;
     let rb = w * 4;
     let len = rb * height as usize;
-    let passes: Vec<&Pass> = passes.iter().filter(|p| p.opacity > 0.0).collect();
-    debug_assert!(passes
+    let passes: Vec<&Pass> = passes
         .iter()
-        .all(|p| p.pixels.width == width && p.pixels.height == height));
+        .filter(|p| p.opacity > 0.0 && p.width > 0 && p.height > 0)
+        .collect();
+    debug_assert!(passes.iter().all(|p| p.dst_x + p.width <= width
+        && p.dst_y + p.height <= height
+        && p.src_x + p.width <= p.pixels.width
+        && p.src_y + p.height <= p.pixels.height));
 
-    // Fast path: one plain layer over transparency is the layer itself.
+    // Fast path: one plain layer exactly covering the output is the layer itself.
     if let [p] = passes.as_slice() {
-        if p.neutral && p.opacity >= 1.0 {
+        if p.neutral
+            && p.opacity >= 1.0
+            && p.dst_x == 0
+            && p.dst_y == 0
+            && p.src_x == 0
+            && p.src_y == 0
+            && p.width == width
+            && p.height == height
+            && p.pixels.width == width
+            && p.pixels.height == height
+        {
             return p.pixels.data.clone();
         }
     }
@@ -102,10 +123,18 @@ pub fn composite(width: u32, height: u32, passes: &[Pass]) -> Vec<u8> {
     out.par_chunks_mut(rb).enumerate().for_each_init(
         || vec![0f32; rb],
         |acc, (y, row)| {
+            let y = y as u32;
             acc.fill(0.0);
-            let range = y * rb..(y + 1) * rb;
             for pass in &passes {
-                blend_row(acc, &pass.pixels.data[range.clone()], pass);
+                if y < pass.dst_y || y >= pass.dst_y + pass.height {
+                    continue;
+                }
+                let sy = (pass.src_y + y - pass.dst_y) as usize;
+                let spw = pass.pixels.width as usize;
+                let s0 = (sy * spw + pass.src_x as usize) * 4;
+                let n = pass.width as usize * 4;
+                let d0 = pass.dst_x as usize * 4;
+                blend_row(&mut acc[d0..d0 + n], &pass.pixels.data[s0..s0 + n], pass);
             }
             for (o, a) in row
                 .as_chunks_mut::<4>()

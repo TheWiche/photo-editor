@@ -4,6 +4,7 @@ import '../editor/editor_controller.dart';
 import '../engine/engine.dart';
 import 'app_scope.dart';
 import 'panel_widgets.dart';
+import 'text_dialog.dart';
 import 'theme.dart';
 
 const blendLabels = {
@@ -39,6 +40,16 @@ class LayersPanel extends StatelessWidget {
                   tooltip: 'Añadir imagen como capa',
                   onPressed: scope.actions.addLayerFromFile,
                   icon: const Icon(Icons.add_photo_alternate_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Nueva capa vacía (para pintar)',
+                  onPressed: c.addEmptyLayer,
+                  icon: const Icon(Icons.note_add_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Añadir texto',
+                  onPressed: () => addTextFlow(context, c, scope.tools),
+                  icon: const Icon(Icons.title),
                 ),
                 IconButton(
                   tooltip: 'Duplicar capa',
@@ -137,6 +148,15 @@ class _LayerTile extends StatelessWidget {
                     color: muted ? AppColors.textMuted : AppColors.text,
                   ),
                 ),
+                if (layer.isText)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 6),
+                    child: Icon(
+                      Icons.title,
+                      size: 16,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -214,6 +234,15 @@ class _LayerPropertiesState extends State<_LayerProperties> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (layer.isText)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: OutlinedButton.icon(
+                onPressed: () => editTextLayer(context, c, layer),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Editar texto'),
+              ),
+            ),
           LabeledSlider(
             key: const ValueKey('opacity'),
             label: 'Opacidad',
