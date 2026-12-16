@@ -54,6 +54,13 @@ impl Layer {
 
     fn info(&self) -> LayerInfo {
         LayerInfo {
+            kind: crate::api::editor::LayerKind::Image,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            scale: 1.0,
+            text: None,
             id: self.id,
             name: self.name.clone(),
             visible: self.visible,
@@ -223,6 +230,8 @@ impl Document {
 
     pub fn info(&self) -> DocInfo {
         DocInfo {
+            selection: None,
+            revision: 0,
             width: self.state.width,
             height: self.state.height,
             layers: self.state.layers.iter().map(Layer::info).collect(),

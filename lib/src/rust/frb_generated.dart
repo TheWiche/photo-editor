@@ -66,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 959628968;
+  int get rustContentHash => -1542684885;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -78,11 +78,20 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<void> crateApiEditorEditorAddEmptyLayer({required Editor that});
+
   Future<void> crateApiEditorEditorAddLayer({
     required Editor that,
     required List<int> bytes,
     required String name,
   });
+
+  Future<void> crateApiEditorEditorAddTextLayer({
+    required Editor that,
+    required TextSpec spec,
+  });
+
+  Future<void> crateApiEditorEditorCopySelectionToLayer({required Editor that});
 
   Future<void> crateApiEditorEditorCrop({
     required Editor that,
@@ -91,6 +100,10 @@ abstract class RustLibApi extends BaseApi {
     required int width,
     required int height,
   });
+
+  Future<void> crateApiEditorEditorDeleteSelection({required Editor that});
+
+  Future<void> crateApiEditorEditorDeselect({required Editor that});
 
   Future<void> crateApiEditorEditorDuplicateLayer({
     required Editor that,
@@ -103,12 +116,19 @@ abstract class RustLibApi extends BaseApi {
     required int quality,
   });
 
+  Future<void> crateApiEditorEditorFeatherSelection({
+    required Editor that,
+    required double radius,
+  });
+
   Future<void> crateApiEditorEditorFlip({
     required Editor that,
     required bool horizontal,
   });
 
   DocInfo crateApiEditorEditorInfo({required Editor that});
+
+  Future<void> crateApiEditorEditorInvertSelection({required Editor that});
 
   Future<void> crateApiEditorEditorMoveLayer({
     required Editor that,
@@ -119,6 +139,15 @@ abstract class RustLibApi extends BaseApi {
   Future<Editor> crateApiEditorEditorOpen({
     required List<int> bytes,
     required String name,
+  });
+
+  Future<Editor> crateApiEditorEditorOpenProject({required List<int> bytes});
+
+  Future<void> crateApiEditorEditorPaintStroke({
+    required Editor that,
+    required List<Point> points,
+    required BrushSettings brush,
+    required bool erase,
   });
 
   Future<void> crateApiEditorEditorRedo({required Editor that});
@@ -143,6 +172,42 @@ abstract class RustLibApi extends BaseApi {
     required bool clockwise,
   });
 
+  Future<Uint8List> crateApiEditorEditorSaveProject({required Editor that});
+
+  Future<void> crateApiEditorEditorSelectAll({required Editor that});
+
+  Future<void> crateApiEditorEditorSelectEllipse({
+    required Editor that,
+    required Rect rect,
+    required SelectionMode mode,
+  });
+
+  Future<void> crateApiEditorEditorSelectPolygon({
+    required Editor that,
+    required List<Point> points,
+    required SelectionMode mode,
+  });
+
+  Future<void> crateApiEditorEditorSelectRect({
+    required Editor that,
+    required Rect rect,
+    required SelectionMode mode,
+  });
+
+  Future<void> crateApiEditorEditorSelectWand({
+    required Editor that,
+    required int x,
+    required int y,
+    required int tolerance,
+    required bool contiguous,
+    required SelectionMode mode,
+  });
+
+  Future<PreviewImage?> crateApiEditorEditorSelectionMask({
+    required Editor that,
+    required int maxSide,
+  });
+
   Future<void> crateApiEditorEditorSetActive({
     required Editor that,
     required int id,
@@ -161,6 +226,21 @@ abstract class RustLibApi extends BaseApi {
     required BlendMode blend,
   });
 
+  Future<void> crateApiEditorEditorSetLayerPosition({
+    required Editor that,
+    required int id,
+    required int x,
+    required int y,
+    required bool commit,
+  });
+
+  Future<void> crateApiEditorEditorSetLayerScale({
+    required Editor that,
+    required int id,
+    required double scale,
+    required bool commit,
+  });
+
   Future<void> crateApiEditorEditorSetOpacity({
     required Editor that,
     required int id,
@@ -168,10 +248,22 @@ abstract class RustLibApi extends BaseApi {
     required bool commit,
   });
 
+  Future<void> crateApiEditorEditorSetText({
+    required Editor that,
+    required int id,
+    required TextSpec spec,
+    required bool commit,
+  });
+
   Future<void> crateApiEditorEditorSetVisible({
     required Editor that,
     required int id,
     required bool visible,
+  });
+
+  Future<Uint8List> crateApiEditorEditorThumbnail({
+    required Editor that,
+    required int maxSide,
   });
 
   Future<void> crateApiEditorEditorUndo({required Editor that});
@@ -204,6 +296,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  Future<void> crateApiEditorEditorAddEmptyLayer({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorAddEmptyLayerConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorAddEmptyLayerConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_add_empty_layer",
+        argNames: ["that"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorAddLayer({
     required Editor that,
     required List<int> bytes,
@@ -222,7 +348,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 2,
             port: port_,
           );
         },
@@ -241,6 +367,80 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "Editor_add_layer",
         argNames: ["that", "bytes", "name"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorAddTextLayer({
+    required Editor that,
+    required TextSpec spec,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_text_spec(spec, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorAddTextLayerConstMeta,
+        argValues: [that, spec],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorAddTextLayerConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_add_text_layer",
+        argNames: ["that", "spec"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorCopySelectionToLayer({
+    required Editor that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorCopySelectionToLayerConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorCopySelectionToLayerConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_copy_selection_to_layer",
+        argNames: ["that"],
       );
 
   @override
@@ -266,7 +466,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 5,
             port: port_,
           );
         },
@@ -287,6 +487,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<void> crateApiEditorEditorDeleteSelection({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorDeleteSelectionConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorDeleteSelectionConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_delete_selection",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorDeselect({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorDeselectConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorDeselectConstMeta =>
+      const TaskConstMeta(debugName: "Editor_deselect", argNames: ["that"]);
+
+  @override
   Future<void> crateApiEditorEditorDuplicateLayer({
     required Editor that,
     required int id,
@@ -303,7 +568,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 8,
             port: port_,
           );
         },
@@ -343,7 +608,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 9,
             port: port_,
           );
         },
@@ -364,6 +629,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<void> crateApiEditorEditorFeatherSelection({
+    required Editor that,
+    required double radius,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_f_32(radius, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorFeatherSelectionConstMeta,
+        argValues: [that, radius],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorFeatherSelectionConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_feather_selection",
+        argNames: ["that", "radius"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorFlip({
     required Editor that,
     required bool horizontal,
@@ -380,7 +683,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 11,
             port: port_,
           );
         },
@@ -410,7 +713,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_doc_info,
@@ -425,6 +728,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiEditorEditorInfoConstMeta =>
       const TaskConstMeta(debugName: "Editor_info", argNames: ["that"]);
+
+  @override
+  Future<void> crateApiEditorEditorInvertSelection({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorInvertSelectionConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorInvertSelectionConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_invert_selection",
+        argNames: ["that"],
+      );
 
   @override
   Future<void> crateApiEditorEditorMoveLayer({
@@ -445,7 +782,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 14,
             port: port_,
           );
         },
@@ -480,7 +817,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 15,
             port: port_,
           );
         },
@@ -502,6 +839,80 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<Editor> crateApiEditorEditorOpenProject({required List<int> bytes}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(bytes, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorOpenProjectConstMeta,
+        argValues: [bytes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorOpenProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_open_project",
+        argNames: ["bytes"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorPaintStroke({
+    required Editor that,
+    required List<Point> points,
+    required BrushSettings brush,
+    required bool erase,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_list_point(points, serializer);
+          sse_encode_box_autoadd_brush_settings(brush, serializer);
+          sse_encode_bool(erase, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorPaintStrokeConstMeta,
+        argValues: [that, points, brush, erase],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorPaintStrokeConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_paint_stroke",
+        argNames: ["that", "points", "brush", "erase"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorRedo({required Editor that}) {
     return handler.executeNormal(
       NormalTask(
@@ -514,7 +925,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 18,
             port: port_,
           );
         },
@@ -549,7 +960,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 19,
             port: port_,
           );
         },
@@ -587,7 +998,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 20,
             port: port_,
           );
         },
@@ -625,7 +1036,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 21,
             port: port_,
           );
         },
@@ -663,7 +1074,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 22,
             port: port_,
           );
         },
@@ -685,6 +1096,272 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<Uint8List> crateApiEditorEditorSaveProject({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSaveProjectConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSaveProjectConstMeta =>
+      const TaskConstMeta(debugName: "Editor_save_project", argNames: ["that"]);
+
+  @override
+  Future<void> crateApiEditorEditorSelectAll({required Editor that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSelectAllConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSelectAllConstMeta =>
+      const TaskConstMeta(debugName: "Editor_select_all", argNames: ["that"]);
+
+  @override
+  Future<void> crateApiEditorEditorSelectEllipse({
+    required Editor that,
+    required Rect rect,
+    required SelectionMode mode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_rect(rect, serializer);
+          sse_encode_selection_mode(mode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSelectEllipseConstMeta,
+        argValues: [that, rect, mode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSelectEllipseConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_select_ellipse",
+        argNames: ["that", "rect", "mode"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorSelectPolygon({
+    required Editor that,
+    required List<Point> points,
+    required SelectionMode mode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_list_point(points, serializer);
+          sse_encode_selection_mode(mode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSelectPolygonConstMeta,
+        argValues: [that, points, mode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSelectPolygonConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_select_polygon",
+        argNames: ["that", "points", "mode"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorSelectRect({
+    required Editor that,
+    required Rect rect,
+    required SelectionMode mode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_rect(rect, serializer);
+          sse_encode_selection_mode(mode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSelectRectConstMeta,
+        argValues: [that, rect, mode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSelectRectConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_select_rect",
+        argNames: ["that", "rect", "mode"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorSelectWand({
+    required Editor that,
+    required int x,
+    required int y,
+    required int tolerance,
+    required bool contiguous,
+    required SelectionMode mode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_i_32(x, serializer);
+          sse_encode_i_32(y, serializer);
+          sse_encode_u_8(tolerance, serializer);
+          sse_encode_bool(contiguous, serializer);
+          sse_encode_selection_mode(mode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSelectWandConstMeta,
+        argValues: [that, x, y, tolerance, contiguous, mode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSelectWandConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_select_wand",
+        argNames: ["that", "x", "y", "tolerance", "contiguous", "mode"],
+      );
+
+  @override
+  Future<PreviewImage?> crateApiEditorEditorSelectionMask({
+    required Editor that,
+    required int maxSide,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(maxSide, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_preview_image,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSelectionMaskConstMeta,
+        argValues: [that, maxSide],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSelectionMaskConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_selection_mask",
+        argNames: ["that", "maxSide"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorSetActive({
     required Editor that,
     required int id,
@@ -701,7 +1378,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 30,
             port: port_,
           );
         },
@@ -743,7 +1420,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 31,
             port: port_,
           );
         },
@@ -783,7 +1460,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 32,
             port: port_,
           );
         },
@@ -802,6 +1479,92 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "Editor_set_blend",
         argNames: ["that", "id", "blend"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorSetLayerPosition({
+    required Editor that,
+    required int id,
+    required int x,
+    required int y,
+    required bool commit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(id, serializer);
+          sse_encode_i_32(x, serializer);
+          sse_encode_i_32(y, serializer);
+          sse_encode_bool(commit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSetLayerPositionConstMeta,
+        argValues: [that, id, x, y, commit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSetLayerPositionConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_set_layer_position",
+        argNames: ["that", "id", "x", "y", "commit"],
+      );
+
+  @override
+  Future<void> crateApiEditorEditorSetLayerScale({
+    required Editor that,
+    required int id,
+    required double scale,
+    required bool commit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(id, serializer);
+          sse_encode_f_32(scale, serializer);
+          sse_encode_bool(commit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSetLayerScaleConstMeta,
+        argValues: [that, id, scale, commit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSetLayerScaleConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_set_layer_scale",
+        argNames: ["that", "id", "scale", "commit"],
       );
 
   @override
@@ -825,7 +1588,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 35,
             port: port_,
           );
         },
@@ -847,6 +1610,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiEditorEditorSetText({
+    required Editor that,
+    required int id,
+    required TextSpec spec,
+    required bool commit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(id, serializer);
+          sse_encode_box_autoadd_text_spec(spec, serializer);
+          sse_encode_bool(commit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorSetTextConstMeta,
+        argValues: [that, id, spec, commit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorSetTextConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_set_text",
+        argNames: ["that", "id", "spec", "commit"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorSetVisible({
     required Editor that,
     required int id,
@@ -865,7 +1670,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 37,
             port: port_,
           );
         },
@@ -887,6 +1692,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<Uint8List> crateApiEditorEditorThumbnail({
+    required Editor that,
+    required int maxSide,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEditor(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(maxSide, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiEditorEditorThumbnailConstMeta,
+        argValues: [that, maxSide],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEditorEditorThumbnailConstMeta =>
+      const TaskConstMeta(
+        debugName: "Editor_thumbnail",
+        argNames: ["that", "maxSide"],
+      );
+
+  @override
   Future<void> crateApiEditorEditorUndo({required Editor that}) {
     return handler.executeNormal(
       NormalTask(
@@ -899,7 +1742,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 39,
             port: port_,
           );
         },
@@ -923,7 +1766,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_model_info,
@@ -946,7 +1789,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dir, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -975,7 +1818,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1011,7 +1854,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 23,
+              funcId: 43,
               port: port_,
             );
           },
@@ -1043,7 +1886,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1158,6 +2001,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BrushSettings dco_decode_box_autoadd_brush_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_brush_settings(raw);
+  }
+
+  @protected
+  PreviewImage dco_decode_box_autoadd_preview_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_preview_image(raw);
+  }
+
+  @protected
+  Rect dco_decode_box_autoadd_rect(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rect(raw);
+  }
+
+  @protected
+  TextSpec dco_decode_box_autoadd_text_spec(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_text_spec(raw);
+  }
+
+  @protected
+  BrushSettings dco_decode_brush_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return BrushSettings(
+      size: dco_decode_f_32(arr[0]),
+      hardness: dco_decode_f_32(arr[1]),
+      opacity: dco_decode_f_32(arr[2]),
+      color: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
   CurvePoint dco_decode_curve_point(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1170,8 +2051,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DocInfo dco_decode_doc_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return DocInfo(
       width: dco_decode_u_32(arr[0]),
       height: dco_decode_u_32(arr[1]),
@@ -1179,6 +2060,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       activeLayer: dco_decode_u_32(arr[3]),
       canUndo: dco_decode_bool(arr[4]),
       canRedo: dco_decode_bool(arr[5]),
+      selection: dco_decode_opt_box_autoadd_rect(arr[6]),
+      revision: dco_decode_u_32(arr[7]),
     );
   }
 
@@ -1216,8 +2099,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LayerInfo dco_decode_layer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return LayerInfo(
       id: dco_decode_u_32(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -1225,7 +2108,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       opacity: dco_decode_f_32(arr[3]),
       blend: dco_decode_blend_mode(arr[4]),
       adjustments: dco_decode_adjustments(arr[5]),
+      kind: dco_decode_layer_kind(arr[6]),
+      x: dco_decode_i_32(arr[7]),
+      y: dco_decode_i_32(arr[8]),
+      width: dco_decode_u_32(arr[9]),
+      height: dco_decode_u_32(arr[10]),
+      scale: dco_decode_f_32(arr[11]),
+      text: dco_decode_opt_box_autoadd_text_spec(arr[12]),
     );
+  }
+
+  @protected
+  LayerKind dco_decode_layer_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LayerKind.values[raw as int];
   }
 
   @protected
@@ -1238,6 +2134,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<LayerInfo> dco_decode_list_layer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_layer_info).toList();
+  }
+
+  @protected
+  List<Point> dco_decode_list_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_point).toList();
   }
 
   @protected
@@ -1272,6 +2174,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PreviewImage? dco_decode_opt_box_autoadd_preview_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_preview_image(raw);
+  }
+
+  @protected
+  Rect? dco_decode_opt_box_autoadd_rect(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rect(raw);
+  }
+
+  @protected
+  TextSpec? dco_decode_opt_box_autoadd_text_spec(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_text_spec(raw);
+  }
+
+  @protected
+  Point dco_decode_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Point(x: dco_decode_f_32(arr[0]), y: dco_decode_f_32(arr[1]));
+  }
+
+  @protected
   PreviewImage dco_decode_preview_image(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1281,6 +2210,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       width: dco_decode_u_32(arr[0]),
       height: dco_decode_u_32(arr[1]),
       rgba: dco_decode_list_prim_u_8_strict(arr[2]),
+    );
+  }
+
+  @protected
+  Rect dco_decode_rect(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return Rect(
+      x: dco_decode_i_32(arr[0]),
+      y: dco_decode_i_32(arr[1]),
+      width: dco_decode_u_32(arr[2]),
+      height: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  SelectionMode dco_decode_selection_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SelectionMode.values[raw as int];
+  }
+
+  @protected
+  TextAlignment dco_decode_text_alignment(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TextAlignment.values[raw as int];
+  }
+
+  @protected
+  TextSpec dco_decode_text_spec(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TextSpec(
+      content: dco_decode_String(arr[0]),
+      size: dco_decode_f_32(arr[1]),
+      color: dco_decode_u_32(arr[2]),
+      bold: dco_decode_bool(arr[3]),
+      align: dco_decode_text_alignment(arr[4]),
     );
   }
 
@@ -1419,6 +2389,49 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BrushSettings sse_decode_box_autoadd_brush_settings(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_brush_settings(deserializer));
+  }
+
+  @protected
+  PreviewImage sse_decode_box_autoadd_preview_image(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_preview_image(deserializer));
+  }
+
+  @protected
+  Rect sse_decode_box_autoadd_rect(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rect(deserializer));
+  }
+
+  @protected
+  TextSpec sse_decode_box_autoadd_text_spec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_text_spec(deserializer));
+  }
+
+  @protected
+  BrushSettings sse_decode_brush_settings(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_size = sse_decode_f_32(deserializer);
+    var var_hardness = sse_decode_f_32(deserializer);
+    var var_opacity = sse_decode_f_32(deserializer);
+    var var_color = sse_decode_u_32(deserializer);
+    return BrushSettings(
+      size: var_size,
+      hardness: var_hardness,
+      opacity: var_opacity,
+      color: var_color,
+    );
+  }
+
+  @protected
   CurvePoint sse_decode_curve_point(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_x = sse_decode_f_32(deserializer);
@@ -1435,6 +2448,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_activeLayer = sse_decode_u_32(deserializer);
     var var_canUndo = sse_decode_bool(deserializer);
     var var_canRedo = sse_decode_bool(deserializer);
+    var var_selection = sse_decode_opt_box_autoadd_rect(deserializer);
+    var var_revision = sse_decode_u_32(deserializer);
     return DocInfo(
       width: var_width,
       height: var_height,
@@ -1442,6 +2457,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       activeLayer: var_activeLayer,
       canUndo: var_canUndo,
       canRedo: var_canRedo,
+      selection: var_selection,
+      revision: var_revision,
     );
   }
 
@@ -1481,6 +2498,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_opacity = sse_decode_f_32(deserializer);
     var var_blend = sse_decode_blend_mode(deserializer);
     var var_adjustments = sse_decode_adjustments(deserializer);
+    var var_kind = sse_decode_layer_kind(deserializer);
+    var var_x = sse_decode_i_32(deserializer);
+    var var_y = sse_decode_i_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_scale = sse_decode_f_32(deserializer);
+    var var_text = sse_decode_opt_box_autoadd_text_spec(deserializer);
     return LayerInfo(
       id: var_id,
       name: var_name,
@@ -1488,7 +2512,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       opacity: var_opacity,
       blend: var_blend,
       adjustments: var_adjustments,
+      kind: var_kind,
+      x: var_x,
+      y: var_y,
+      width: var_width,
+      height: var_height,
+      scale: var_scale,
+      text: var_text,
     );
+  }
+
+  @protected
+  LayerKind sse_decode_layer_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return LayerKind.values[inner];
   }
 
   @protected
@@ -1511,6 +2549,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <LayerInfo>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_layer_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Point> sse_decode_list_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Point>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_point(deserializer));
     }
     return ans_;
   }
@@ -1554,12 +2604,96 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PreviewImage? sse_decode_opt_box_autoadd_preview_image(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_preview_image(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Rect? sse_decode_opt_box_autoadd_rect(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rect(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TextSpec? sse_decode_opt_box_autoadd_text_spec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_text_spec(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Point sse_decode_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_32(deserializer);
+    var var_y = sse_decode_f_32(deserializer);
+    return Point(x: var_x, y: var_y);
+  }
+
+  @protected
   PreviewImage sse_decode_preview_image(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
     var var_rgba = sse_decode_list_prim_u_8_strict(deserializer);
     return PreviewImage(width: var_width, height: var_height, rgba: var_rgba);
+  }
+
+  @protected
+  Rect sse_decode_rect(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_i_32(deserializer);
+    var var_y = sse_decode_i_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    return Rect(x: var_x, y: var_y, width: var_width, height: var_height);
+  }
+
+  @protected
+  SelectionMode sse_decode_selection_mode(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SelectionMode.values[inner];
+  }
+
+  @protected
+  TextAlignment sse_decode_text_alignment(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TextAlignment.values[inner];
+  }
+
+  @protected
+  TextSpec sse_decode_text_spec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_content = sse_decode_String(deserializer);
+    var var_size = sse_decode_f_32(deserializer);
+    var var_color = sse_decode_u_32(deserializer);
+    var var_bold = sse_decode_bool(deserializer);
+    var var_align = sse_decode_text_alignment(deserializer);
+    return TextSpec(
+      content: var_content,
+      size: var_size,
+      color: var_color,
+      bold: var_bold,
+      align: var_align,
+    );
   }
 
   @protected
@@ -1706,6 +2840,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_brush_settings(
+    BrushSettings self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_brush_settings(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_preview_image(
+    PreviewImage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_preview_image(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rect(Rect self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rect(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_text_spec(
+    TextSpec self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_text_spec(self, serializer);
+  }
+
+  @protected
+  void sse_encode_brush_settings(BrushSettings self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.size, serializer);
+    sse_encode_f_32(self.hardness, serializer);
+    sse_encode_f_32(self.opacity, serializer);
+    sse_encode_u_32(self.color, serializer);
+  }
+
+  @protected
   void sse_encode_curve_point(CurvePoint self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.x, serializer);
@@ -1721,6 +2897,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.activeLayer, serializer);
     sse_encode_bool(self.canUndo, serializer);
     sse_encode_bool(self.canRedo, serializer);
+    sse_encode_opt_box_autoadd_rect(self.selection, serializer);
+    sse_encode_u_32(self.revision, serializer);
   }
 
   @protected
@@ -1760,6 +2938,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.opacity, serializer);
     sse_encode_blend_mode(self.blend, serializer);
     sse_encode_adjustments(self.adjustments, serializer);
+    sse_encode_layer_kind(self.kind, serializer);
+    sse_encode_i_32(self.x, serializer);
+    sse_encode_i_32(self.y, serializer);
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
+    sse_encode_f_32(self.scale, serializer);
+    sse_encode_opt_box_autoadd_text_spec(self.text, serializer);
+  }
+
+  @protected
+  void sse_encode_layer_kind(LayerKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -1783,6 +2974,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_layer_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_point(List<Point> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_point(item, serializer);
     }
   }
 
@@ -1827,11 +3027,85 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_preview_image(
+    PreviewImage? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_preview_image(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_rect(Rect? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rect(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_text_spec(
+    TextSpec? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_text_spec(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_point(Point self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.x, serializer);
+    sse_encode_f_32(self.y, serializer);
+  }
+
+  @protected
   void sse_encode_preview_image(PreviewImage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
     sse_encode_list_prim_u_8_strict(self.rgba, serializer);
+  }
+
+  @protected
+  void sse_encode_rect(Rect self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.x, serializer);
+    sse_encode_i_32(self.y, serializer);
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
+  }
+
+  @protected
+  void sse_encode_selection_mode(SelectionMode self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_text_alignment(TextAlignment self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_text_spec(TextSpec self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.content, serializer);
+    sse_encode_f_32(self.size, serializer);
+    sse_encode_u_32(self.color, serializer);
+    sse_encode_bool(self.bold, serializer);
+    sse_encode_text_alignment(self.align, serializer);
   }
 
   @protected
@@ -1883,6 +3157,10 @@ class EditorImpl extends RustOpaque implements Editor {
         RustLib.instance.api.rust_arc_decrement_strong_count_EditorPtr,
   );
 
+  /// Adds a transparent canvas-sized image layer on top and activates it.
+  Future<void> addEmptyLayer() =>
+      RustLib.instance.api.crateApiEditorEditorAddEmptyLayer(that: this);
+
   /// Adds an image as a new top layer, centred on the canvas, and activates it.
   Future<void> addLayer({required List<int> bytes, required String name}) =>
       RustLib.instance.api.crateApiEditorEditorAddLayer(
@@ -1890,6 +3168,14 @@ class EditorImpl extends RustOpaque implements Editor {
         bytes: bytes,
         name: name,
       );
+
+  /// Adds a text layer centred on the canvas and activates it.
+  Future<void> addTextLayer({required TextSpec spec}) => RustLib.instance.api
+      .crateApiEditorEditorAddTextLayer(that: this, spec: spec);
+
+  /// Copies the selected pixels of the active layer into a new layer on top.
+  Future<void> copySelectionToLayer() =>
+      RustLib.instance.api.crateApiEditorEditorCopySelectionToLayer(that: this);
 
   /// Crops the canvas; coordinates in document pixels.
   Future<void> crop({
@@ -1905,6 +3191,13 @@ class EditorImpl extends RustOpaque implements Editor {
     height: height,
   );
 
+  /// Makes the selected pixels of the active image layer transparent.
+  Future<void> deleteSelection() =>
+      RustLib.instance.api.crateApiEditorEditorDeleteSelection(that: this);
+
+  Future<void> deselect() =>
+      RustLib.instance.api.crateApiEditorEditorDeselect(that: this);
+
   Future<void> duplicateLayer({required int id}) => RustLib.instance.api
       .crateApiEditorEditorDuplicateLayer(that: this, id: id);
 
@@ -1918,21 +3211,41 @@ class EditorImpl extends RustOpaque implements Editor {
     quality: quality,
   );
 
+  Future<void> featherSelection({required double radius}) => RustLib
+      .instance
+      .api
+      .crateApiEditorEditorFeatherSelection(that: this, radius: radius);
+
   /// Mirrors the whole document.
   Future<void> flip({required bool horizontal}) => RustLib.instance.api
       .crateApiEditorEditorFlip(that: this, horizontal: horizontal);
 
   DocInfo info() => RustLib.instance.api.crateApiEditorEditorInfo(that: this);
 
+  Future<void> invertSelection() =>
+      RustLib.instance.api.crateApiEditorEditorInvertSelection(that: this);
+
   Future<void> moveLayer({required int id, required int toIndex}) => RustLib
       .instance
       .api
       .crateApiEditorEditorMoveLayer(that: this, id: id, toIndex: toIndex);
 
+  /// Paints (or erases) one stroke on the active image layer, limited to the
+  /// selection when there is one. One undo step per call. Fails on text layers.
+  Future<void> paintStroke({
+    required List<Point> points,
+    required BrushSettings brush,
+    required bool erase,
+  }) => RustLib.instance.api.crateApiEditorEditorPaintStroke(
+    that: this,
+    points: points,
+    brush: brush,
+    erase: erase,
+  );
+
   Future<void> redo() =>
       RustLib.instance.api.crateApiEditorEditorRedo(that: this);
 
-  /// Removes the background of the active layer using the model at `model_path`.
   Future<void> removeBackground({required String modelPath}) => RustLib
       .instance
       .api
@@ -1951,6 +3264,64 @@ class EditorImpl extends RustOpaque implements Editor {
   /// Rotates the whole document by 90 degrees.
   Future<void> rotate90({required bool clockwise}) => RustLib.instance.api
       .crateApiEditorEditorRotate90(that: this, clockwise: clockwise);
+
+  /// Serialises the whole document (layers, pixels, text, adjustments).
+  /// Undo history and selection are not saved.
+  Future<Uint8List> saveProject() =>
+      RustLib.instance.api.crateApiEditorEditorSaveProject(that: this);
+
+  Future<void> selectAll() =>
+      RustLib.instance.api.crateApiEditorEditorSelectAll(that: this);
+
+  /// Ellipse inscribed in `rect`.
+  Future<void> selectEllipse({
+    required Rect rect,
+    required SelectionMode mode,
+  }) => RustLib.instance.api.crateApiEditorEditorSelectEllipse(
+    that: this,
+    rect: rect,
+    mode: mode,
+  );
+
+  /// Closed polygon, used for the lasso.
+  Future<void> selectPolygon({
+    required List<Point> points,
+    required SelectionMode mode,
+  }) => RustLib.instance.api.crateApiEditorEditorSelectPolygon(
+    that: this,
+    points: points,
+    mode: mode,
+  );
+
+  Future<void> selectRect({required Rect rect, required SelectionMode mode}) =>
+      RustLib.instance.api.crateApiEditorEditorSelectRect(
+        that: this,
+        rect: rect,
+        mode: mode,
+      );
+
+  /// Magic wand over the composite starting at (`x`, `y`).
+  Future<void> selectWand({
+    required int x,
+    required int y,
+    required int tolerance,
+    required bool contiguous,
+    required SelectionMode mode,
+  }) => RustLib.instance.api.crateApiEditorEditorSelectWand(
+    that: this,
+    x: x,
+    y: y,
+    tolerance: tolerance,
+    contiguous: contiguous,
+    mode: mode,
+  );
+
+  /// Selection coverage for drawing an overlay: white RGB, alpha = coverage,
+  /// scaled like `render_preview`. `None` when nothing is selected.
+  Future<PreviewImage?> selectionMask({required int maxSide}) => RustLib
+      .instance
+      .api
+      .crateApiEditorEditorSelectionMask(that: this, maxSide: maxSide);
 
   Future<void> setActive({required int id}) =>
       RustLib.instance.api.crateApiEditorEditorSetActive(that: this, id: id);
@@ -1971,6 +3342,32 @@ class EditorImpl extends RustOpaque implements Editor {
       .api
       .crateApiEditorEditorSetBlend(that: this, id: id, blend: blend);
 
+  /// Removes the background of the active layer using the model at `model_path`.
+  Future<void> setLayerPosition({
+    required int id,
+    required int x,
+    required int y,
+    required bool commit,
+  }) => RustLib.instance.api.crateApiEditorEditorSetLayerPosition(
+    that: this,
+    id: id,
+    x: x,
+    y: y,
+    commit: commit,
+  );
+
+  /// Scales around the layer centre. `scale` is clamped to 0.05..20.
+  Future<void> setLayerScale({
+    required int id,
+    required double scale,
+    required bool commit,
+  }) => RustLib.instance.api.crateApiEditorEditorSetLayerScale(
+    that: this,
+    id: id,
+    scale: scale,
+    commit: commit,
+  );
+
   Future<void> setOpacity({
     required int id,
     required double opacity,
@@ -1982,10 +3379,26 @@ class EditorImpl extends RustOpaque implements Editor {
     commit: commit,
   );
 
+  /// Re-renders a text layer, keeping its centre.
+  Future<void> setText({
+    required int id,
+    required TextSpec spec,
+    required bool commit,
+  }) => RustLib.instance.api.crateApiEditorEditorSetText(
+    that: this,
+    id: id,
+    spec: spec,
+    commit: commit,
+  );
+
   Future<void> setVisible({required int id, required bool visible}) => RustLib
       .instance
       .api
       .crateApiEditorEditorSetVisible(that: this, id: id, visible: visible);
+
+  /// Small PNG of the composite for project lists.
+  Future<Uint8List> thumbnail({required int maxSide}) => RustLib.instance.api
+      .crateApiEditorEditorThumbnail(that: this, maxSide: maxSide);
 
   Future<void> undo() =>
       RustLib.instance.api.crateApiEditorEditorUndo(that: this);

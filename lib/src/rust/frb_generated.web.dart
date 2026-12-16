@@ -72,6 +72,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Adjustments dco_decode_box_autoadd_adjustments(dynamic raw);
 
   @protected
+  BrushSettings dco_decode_box_autoadd_brush_settings(dynamic raw);
+
+  @protected
+  PreviewImage dco_decode_box_autoadd_preview_image(dynamic raw);
+
+  @protected
+  Rect dco_decode_box_autoadd_rect(dynamic raw);
+
+  @protected
+  TextSpec dco_decode_box_autoadd_text_spec(dynamic raw);
+
+  @protected
+  BrushSettings dco_decode_brush_settings(dynamic raw);
+
+  @protected
   CurvePoint dco_decode_curve_point(dynamic raw);
 
   @protected
@@ -93,10 +108,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LayerInfo dco_decode_layer_info(dynamic raw);
 
   @protected
+  LayerKind dco_decode_layer_kind(dynamic raw);
+
+  @protected
   List<CurvePoint> dco_decode_list_curve_point(dynamic raw);
 
   @protected
   List<LayerInfo> dco_decode_list_layer_info(dynamic raw);
+
+  @protected
+  List<Point> dco_decode_list_point(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -111,7 +132,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  PreviewImage? dco_decode_opt_box_autoadd_preview_image(dynamic raw);
+
+  @protected
+  Rect? dco_decode_opt_box_autoadd_rect(dynamic raw);
+
+  @protected
+  TextSpec? dco_decode_opt_box_autoadd_text_spec(dynamic raw);
+
+  @protected
+  Point dco_decode_point(dynamic raw);
+
+  @protected
   PreviewImage dco_decode_preview_image(dynamic raw);
+
+  @protected
+  Rect dco_decode_rect(dynamic raw);
+
+  @protected
+  SelectionMode dco_decode_selection_mode(dynamic raw);
+
+  @protected
+  TextAlignment dco_decode_text_alignment(dynamic raw);
+
+  @protected
+  TextSpec dco_decode_text_spec(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -176,6 +221,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Adjustments sse_decode_box_autoadd_adjustments(SseDeserializer deserializer);
 
   @protected
+  BrushSettings sse_decode_box_autoadd_brush_settings(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PreviewImage sse_decode_box_autoadd_preview_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Rect sse_decode_box_autoadd_rect(SseDeserializer deserializer);
+
+  @protected
+  TextSpec sse_decode_box_autoadd_text_spec(SseDeserializer deserializer);
+
+  @protected
+  BrushSettings sse_decode_brush_settings(SseDeserializer deserializer);
+
+  @protected
   CurvePoint sse_decode_curve_point(SseDeserializer deserializer);
 
   @protected
@@ -197,10 +261,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LayerInfo sse_decode_layer_info(SseDeserializer deserializer);
 
   @protected
+  LayerKind sse_decode_layer_kind(SseDeserializer deserializer);
+
+  @protected
   List<CurvePoint> sse_decode_list_curve_point(SseDeserializer deserializer);
 
   @protected
   List<LayerInfo> sse_decode_list_layer_info(SseDeserializer deserializer);
+
+  @protected
+  List<Point> sse_decode_list_point(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -215,7 +285,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  PreviewImage? sse_decode_opt_box_autoadd_preview_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Rect? sse_decode_opt_box_autoadd_rect(SseDeserializer deserializer);
+
+  @protected
+  TextSpec? sse_decode_opt_box_autoadd_text_spec(SseDeserializer deserializer);
+
+  @protected
+  Point sse_decode_point(SseDeserializer deserializer);
+
+  @protected
   PreviewImage sse_decode_preview_image(SseDeserializer deserializer);
+
+  @protected
+  Rect sse_decode_rect(SseDeserializer deserializer);
+
+  @protected
+  SelectionMode sse_decode_selection_mode(SseDeserializer deserializer);
+
+  @protected
+  TextAlignment sse_decode_text_alignment(SseDeserializer deserializer);
+
+  @protected
+  TextSpec sse_decode_text_spec(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -291,6 +387,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_brush_settings(
+    BrushSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_preview_image(
+    PreviewImage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_rect(Rect self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_text_spec(
+    TextSpec self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_brush_settings(BrushSettings self, SseSerializer serializer);
+
+  @protected
   void sse_encode_curve_point(CurvePoint self, SseSerializer serializer);
 
   @protected
@@ -315,6 +435,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_layer_info(LayerInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_layer_kind(LayerKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_curve_point(
     List<CurvePoint> self,
     SseSerializer serializer,
@@ -325,6 +448,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<LayerInfo> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_point(List<Point> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
@@ -342,7 +468,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_preview_image(
+    PreviewImage? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_rect(Rect? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_text_spec(
+    TextSpec? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_point(Point self, SseSerializer serializer);
+
+  @protected
   void sse_encode_preview_image(PreviewImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rect(Rect self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_selection_mode(SelectionMode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_text_alignment(TextAlignment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_text_spec(TextSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

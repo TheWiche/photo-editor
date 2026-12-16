@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 ModelInfo backgroundModel() =>
     RustLib.instance.api.crateApiEditorBackgroundModel();
@@ -24,8 +24,17 @@ Future<void> deleteBackgroundModel({required String dir}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>>
 abstract class Editor implements RustOpaqueInterface {
+  /// Adds a transparent canvas-sized image layer on top and activates it.
+  Future<void> addEmptyLayer();
+
   /// Adds an image as a new top layer, centred on the canvas, and activates it.
   Future<void> addLayer({required List<int> bytes, required String name});
+
+  /// Adds a text layer centred on the canvas and activates it.
+  Future<void> addTextLayer({required TextSpec spec});
+
+  /// Copies the selected pixels of the active layer into a new layer on top.
+  Future<void> copySelectionToLayer();
 
   /// Crops the canvas; coordinates in document pixels.
   Future<void> crop({
@@ -35,6 +44,11 @@ abstract class Editor implements RustOpaqueInterface {
     required int height,
   });
 
+  /// Makes the selected pixels of the active image layer transparent.
+  Future<void> deleteSelection();
+
+  Future<void> deselect();
+
   Future<void> duplicateLayer({required int id});
 
   /// Encodes the full resolution composite. `quality` (1..100) applies to JPEG.
@@ -43,10 +57,14 @@ abstract class Editor implements RustOpaqueInterface {
     required int quality,
   });
 
+  Future<void> featherSelection({required double radius});
+
   /// Mirrors the whole document.
   Future<void> flip({required bool horizontal});
 
   DocInfo info();
+
+  Future<void> invertSelection();
 
   Future<void> moveLayer({required int id, required int toIndex});
 
@@ -56,9 +74,19 @@ abstract class Editor implements RustOpaqueInterface {
     required String name,
   }) => RustLib.instance.api.crateApiEditorEditorOpen(bytes: bytes, name: name);
 
+  static Future<Editor> openProject({required List<int> bytes}) =>
+      RustLib.instance.api.crateApiEditorEditorOpenProject(bytes: bytes);
+
+  /// Paints (or erases) one stroke on the active image layer, limited to the
+  /// selection when there is one. One undo step per call. Fails on text layers.
+  Future<void> paintStroke({
+    required List<Point> points,
+    required BrushSettings brush,
+    required bool erase,
+  });
+
   Future<void> redo();
 
-  /// Removes the background of the active layer using the model at `model_path`.
   Future<void> removeBackground({required String modelPath});
 
   /// Fails when it is the only layer.
@@ -70,6 +98,36 @@ abstract class Editor implements RustOpaqueInterface {
   /// Rotates the whole document by 90 degrees.
   Future<void> rotate90({required bool clockwise});
 
+  /// Serialises the whole document (layers, pixels, text, adjustments).
+  /// Undo history and selection are not saved.
+  Future<Uint8List> saveProject();
+
+  Future<void> selectAll();
+
+  /// Ellipse inscribed in `rect`.
+  Future<void> selectEllipse({required Rect rect, required SelectionMode mode});
+
+  /// Closed polygon, used for the lasso.
+  Future<void> selectPolygon({
+    required List<Point> points,
+    required SelectionMode mode,
+  });
+
+  Future<void> selectRect({required Rect rect, required SelectionMode mode});
+
+  /// Magic wand over the composite starting at (`x`, `y`).
+  Future<void> selectWand({
+    required int x,
+    required int y,
+    required int tolerance,
+    required bool contiguous,
+    required SelectionMode mode,
+  });
+
+  /// Selection coverage for drawing an overlay: white RGB, alpha = coverage,
+  /// scaled like `render_preview`. `None` when nothing is selected.
+  Future<PreviewImage?> selectionMask({required int maxSide});
+
   Future<void> setActive({required int id});
 
   Future<void> setAdjustments({
@@ -80,13 +138,38 @@ abstract class Editor implements RustOpaqueInterface {
 
   Future<void> setBlend({required int id, required BlendMode blend});
 
+  /// Removes the background of the active layer using the model at `model_path`.
+  Future<void> setLayerPosition({
+    required int id,
+    required int x,
+    required int y,
+    required bool commit,
+  });
+
+  /// Scales around the layer centre. `scale` is clamped to 0.05..20.
+  Future<void> setLayerScale({
+    required int id,
+    required double scale,
+    required bool commit,
+  });
+
   Future<void> setOpacity({
     required int id,
     required double opacity,
     required bool commit,
   });
 
+  /// Re-renders a text layer, keeping its centre.
+  Future<void> setText({
+    required int id,
+    required TextSpec spec,
+    required bool commit,
+  });
+
   Future<void> setVisible({required int id, required bool visible});
+
+  /// Small PNG of the composite for project lists.
+  Future<Uint8List> thumbnail({required int maxSide});
 
   Future<void> undo();
 }
@@ -126,6 +209,41 @@ class Adjustments {
 
 enum BlendMode { normal, multiply, screen, overlay, darken, lighten }
 
+class BrushSettings {
+  /// Diameter in document pixels.
+  final double size;
+
+  /// 0 (soft) .. 1 (hard edge)
+  final double hardness;
+
+  /// 0 .. 1, applied to the whole stroke (overlapping dabs do not accumulate).
+  final double opacity;
+
+  /// 0xAARRGGBB; ignored when erasing.
+  final int color;
+
+  const BrushSettings({
+    required this.size,
+    required this.hardness,
+    required this.opacity,
+    required this.color,
+  });
+
+  @override
+  int get hashCode =>
+      size.hashCode ^ hardness.hashCode ^ opacity.hashCode ^ color.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushSettings &&
+          runtimeType == other.runtimeType &&
+          size == other.size &&
+          hardness == other.hardness &&
+          opacity == other.opacity &&
+          color == other.color;
+}
+
 /// Tone curve control point, both axes in 0..1.
 class CurvePoint {
   final double x;
@@ -155,6 +273,12 @@ class DocInfo {
   final bool canUndo;
   final bool canRedo;
 
+  /// Bounds of the current selection, `None` when nothing is selected.
+  final Rect? selection;
+
+  /// Increases on every change that would alter a saved project.
+  final int revision;
+
   const DocInfo({
     required this.width,
     required this.height,
@@ -162,6 +286,8 @@ class DocInfo {
     required this.activeLayer,
     required this.canUndo,
     required this.canRedo,
+    this.selection,
+    required this.revision,
   });
 
   @override
@@ -171,7 +297,9 @@ class DocInfo {
       layers.hashCode ^
       activeLayer.hashCode ^
       canUndo.hashCode ^
-      canRedo.hashCode;
+      canRedo.hashCode ^
+      selection.hashCode ^
+      revision.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -183,7 +311,9 @@ class DocInfo {
           layers == other.layers &&
           activeLayer == other.activeLayer &&
           canUndo == other.canUndo &&
-          canRedo == other.canRedo;
+          canRedo == other.canRedo &&
+          selection == other.selection &&
+          revision == other.revision;
 }
 
 class DownloadProgress {
@@ -215,6 +345,19 @@ class LayerInfo {
   final double opacity;
   final BlendMode blend;
   final Adjustments adjustments;
+  final LayerKind kind;
+
+  /// Top-left corner of the scaled layer, in document pixels.
+  final int x;
+  final int y;
+
+  /// Unscaled pixel size; on screen the layer covers `width * scale`.
+  final int width;
+  final int height;
+  final double scale;
+
+  /// Present for text layers.
+  final TextSpec? text;
 
   const LayerInfo({
     required this.id,
@@ -223,6 +366,13 @@ class LayerInfo {
     required this.opacity,
     required this.blend,
     required this.adjustments,
+    required this.kind,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.scale,
+    this.text,
   });
 
   @override
@@ -232,7 +382,14 @@ class LayerInfo {
       visible.hashCode ^
       opacity.hashCode ^
       blend.hashCode ^
-      adjustments.hashCode;
+      adjustments.hashCode ^
+      kind.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      scale.hashCode ^
+      text.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -244,8 +401,17 @@ class LayerInfo {
           visible == other.visible &&
           opacity == other.opacity &&
           blend == other.blend &&
-          adjustments == other.adjustments;
+          adjustments == other.adjustments &&
+          kind == other.kind &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height &&
+          scale == other.scale &&
+          text == other.text;
 }
+
+enum LayerKind { image, text }
 
 class ModelInfo {
   final String name;
@@ -271,6 +437,25 @@ class ModelInfo {
           sizeBytes == other.sizeBytes;
 }
 
+/// A point in document pixels.
+class Point {
+  final double x;
+  final double y;
+
+  const Point({required this.x, required this.y});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Point &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
+}
+
 /// Composited document, straight (non premultiplied) RGBA8.
 class PreviewImage {
   final int width;
@@ -294,4 +479,78 @@ class PreviewImage {
           width == other.width &&
           height == other.height &&
           rgba == other.rgba;
+}
+
+/// A rectangle in document pixels.
+class Rect {
+  final int x;
+  final int y;
+  final int width;
+  final int height;
+
+  const Rect({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^ y.hashCode ^ width.hashCode ^ height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Rect &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height;
+}
+
+/// How a new selection shape combines with the current selection.
+enum SelectionMode { replace, add, subtract, intersect }
+
+enum TextAlignment { left, center, right }
+
+class TextSpec {
+  /// May contain line breaks.
+  final String content;
+
+  /// Font size in document pixels.
+  final double size;
+
+  /// 0xAARRGGBB
+  final int color;
+  final bool bold;
+  final TextAlignment align;
+
+  const TextSpec({
+    required this.content,
+    required this.size,
+    required this.color,
+    required this.bold,
+    required this.align,
+  });
+
+  @override
+  int get hashCode =>
+      content.hashCode ^
+      size.hashCode ^
+      color.hashCode ^
+      bold.hashCode ^
+      align.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextSpec &&
+          runtimeType == other.runtimeType &&
+          content == other.content &&
+          size == other.size &&
+          color == other.color &&
+          bold == other.bold &&
+          align == other.align;
 }

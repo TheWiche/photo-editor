@@ -27,6 +27,68 @@ pub enum ExportFormat {
     Webp,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayerKind {
+    Image,
+    Text,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextAlignment {
+    Left,
+    Center,
+    Right,
+}
+
+/// How a new selection shape combines with the current selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectionMode {
+    Replace,
+    Add,
+    Subtract,
+    Intersect,
+}
+
+/// A point in document pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Point {
+    pub x: f32,
+    pub y: f32,
+}
+
+/// A rectangle in document pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextSpec {
+    /// May contain line breaks.
+    pub content: String,
+    /// Font size in document pixels.
+    pub size: f32,
+    /// 0xAARRGGBB
+    pub color: u32,
+    pub bold: bool,
+    pub align: TextAlignment,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BrushSettings {
+    /// Diameter in document pixels.
+    pub size: f32,
+    /// 0 (soft) .. 1 (hard edge)
+    pub hardness: f32,
+    /// 0 .. 1, applied to the whole stroke (overlapping dabs do not accumulate).
+    pub opacity: f32,
+    /// 0xAARRGGBB; ignored when erasing.
+    pub color: u32,
+}
+
 /// Tone curve control point, both axes in 0..1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CurvePoint {
@@ -53,6 +115,16 @@ pub struct LayerInfo {
     pub opacity: f32,
     pub blend: BlendMode,
     pub adjustments: Adjustments,
+    pub kind: LayerKind,
+    /// Top-left corner of the scaled layer, in document pixels.
+    pub x: i32,
+    pub y: i32,
+    /// Unscaled pixel size; on screen the layer covers `width * scale`.
+    pub width: u32,
+    pub height: u32,
+    pub scale: f32,
+    /// Present for text layers.
+    pub text: Option<TextSpec>,
 }
 
 #[derive(Debug, Clone)]
@@ -64,6 +136,10 @@ pub struct DocInfo {
     pub active_layer: u32,
     pub can_undo: bool,
     pub can_redo: bool,
+    /// Bounds of the current selection, `None` when nothing is selected.
+    pub selection: Option<Rect>,
+    /// Increases on every change that would alter a saved project.
+    pub revision: u32,
 }
 
 /// Composited document, straight (non premultiplied) RGBA8.
@@ -174,6 +250,126 @@ impl Editor {
     }
 
     /// Removes the background of the active layer using the model at `model_path`.
+    // ----- Layer placement (all coordinates in document pixels) -----
+
+    pub fn set_layer_position(&mut self, id: u32, x: i32, y: i32, commit: bool) -> Result<()> {
+        todo!()
+    }
+
+    /// Scales around the layer centre. `scale` is clamped to 0.05..20.
+    pub fn set_layer_scale(&mut self, id: u32, scale: f32, commit: bool) -> Result<()> {
+        todo!()
+    }
+
+    /// Adds a transparent canvas-sized image layer on top and activates it.
+    pub fn add_empty_layer(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    // ----- Text -----
+
+    /// Adds a text layer centred on the canvas and activates it.
+    pub fn add_text_layer(&mut self, spec: TextSpec) -> Result<()> {
+        todo!()
+    }
+
+    /// Re-renders a text layer, keeping its centre.
+    pub fn set_text(&mut self, id: u32, spec: TextSpec, commit: bool) -> Result<()> {
+        todo!()
+    }
+
+    // ----- Selection (not part of undo history; cleared by rotate, flip and crop) -----
+
+    pub fn select_rect(&mut self, rect: Rect, mode: SelectionMode) -> Result<()> {
+        todo!()
+    }
+
+    /// Ellipse inscribed in `rect`.
+    pub fn select_ellipse(&mut self, rect: Rect, mode: SelectionMode) -> Result<()> {
+        todo!()
+    }
+
+    /// Closed polygon, used for the lasso.
+    pub fn select_polygon(&mut self, points: Vec<Point>, mode: SelectionMode) -> Result<()> {
+        todo!()
+    }
+
+    /// Magic wand over the composite starting at (`x`, `y`).
+    pub fn select_wand(
+        &mut self,
+        x: i32,
+        y: i32,
+        tolerance: u8,
+        contiguous: bool,
+        mode: SelectionMode,
+    ) -> Result<()> {
+        todo!()
+    }
+
+    pub fn select_all(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    pub fn invert_selection(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    pub fn feather_selection(&mut self, radius: f32) -> Result<()> {
+        todo!()
+    }
+
+    pub fn deselect(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    /// Selection coverage for drawing an overlay: white RGB, alpha = coverage,
+    /// scaled like `render_preview`. `None` when nothing is selected.
+    pub fn selection_mask(&self, max_side: u32) -> Result<Option<PreviewImage>> {
+        todo!()
+    }
+
+    /// Makes the selected pixels of the active image layer transparent.
+    pub fn delete_selection(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    /// Copies the selected pixels of the active layer into a new layer on top.
+    pub fn copy_selection_to_layer(&mut self) -> Result<()> {
+        todo!()
+    }
+
+    // ----- Painting -----
+
+    /// Paints (or erases) one stroke on the active image layer, limited to the
+    /// selection when there is one. One undo step per call. Fails on text layers.
+    pub fn paint_stroke(
+        &mut self,
+        points: Vec<Point>,
+        brush: BrushSettings,
+        erase: bool,
+    ) -> Result<()> {
+        todo!()
+    }
+
+    // ----- Projects -----
+
+    /// Serialises the whole document (layers, pixels, text, adjustments).
+    /// Undo history and selection are not saved.
+    pub fn save_project(&self) -> Result<Vec<u8>> {
+        todo!()
+    }
+
+    pub fn open_project(bytes: Vec<u8>) -> Result<Editor> {
+        todo!()
+    }
+
+    /// Small PNG of the composite for project lists.
+    pub fn thumbnail(&self, max_side: u32) -> Result<Vec<u8>> {
+        todo!()
+    }
+
+    // ----- AI -----
+
     pub fn remove_background(&mut self, model_path: String) -> Result<()> {
         let (id, pixels) = self.doc.active_pixels()?;
         let cut = background::cut_out(&pixels, Path::new(&model_path))?;
