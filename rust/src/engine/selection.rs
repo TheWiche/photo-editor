@@ -321,9 +321,8 @@ pub fn feather(sel: &Selection, radius: f32) -> Option<Selection> {
 /// Box blur of radius `r` along rows of length `w` (edges clamp to zero coverage outside).
 fn blur_rows(m: &mut [u8], w: usize, r: usize) {
     let win = (2 * r + 1) as u32;
-    m.par_chunks_mut(w).for_each_init(
-        Vec::new,
-        |src: &mut Vec<u8>, row| {
+    m.par_chunks_mut(w)
+        .for_each_init(Vec::new, |src: &mut Vec<u8>, row| {
             src.clear();
             src.extend_from_slice(row);
             let get = |i: isize| {
@@ -339,8 +338,7 @@ fn blur_rows(m: &mut [u8], w: usize, r: usize) {
                 let i = i as isize;
                 sum = sum + get(i + r as isize + 1) - get(i - r as isize);
             }
-        },
-    );
+        });
 }
 
 fn transpose(m: &[u8], w: usize, h: usize) -> Vec<u8> {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -46,11 +47,11 @@ class _ToolDrag {
 
 /// A finished brush stroke kept on screen until the engine's preview shows it.
 class _PendingStroke {
-  _PendingStroke(this.points, this.brush, this.erase);
+  _PendingStroke(this.points, this.brush, this.tool);
 
   final List<Offset> points;
   final BrushSettings brush;
-  final bool erase;
+  final Tool tool;
   int? clearAfterSerial;
 }
 
@@ -90,6 +91,9 @@ class _CanvasViewState extends State<CanvasView> {
   _ToolDrag? _drag;
   _PendingStroke? _pending;
   Offset? _hover;
+
+  /// Touch: long press with the clone / healing brush chooses the source.
+  Timer? _longPress;
 
   // Pinch state.
   double _pinchDist0 = 1;
@@ -174,26 +178,62 @@ class _CanvasViewState extends State<CanvasView> {
   void _onDown(PointerDownEvent e) {
     if (widget.crop != null || _c.info == null) return;
     _pointers[e.pointer] = e.localPosition;
+    final tool = _tools.tool;
     if (e.kind == PointerDeviceKind.mouse) {
       final primary = e.buttons & kPrimaryMouseButton != 0;
       final middle = e.buttons & kMiddleMouseButton != 0;
-      if (middle || (primary && (_spaceDown || _tools.tool == Tool.hand))) {
+      if (middle || (primary && (_spaceDown || tool == Tool.hand))) {
         setState(() => _mode = _Mode.pan);
       } else if (primary && _mode == _Mode.none) {
+        if (tool.needsSource &&
+            (HardwareKeyboard.instance.isAltPressed || _tools.pickingSource)) {
+          _setSource(e.localPosition);
+          return;
+        }
         _startTool(e);
       }
       return;
     }
     if (_pointers.length == 1) {
-      if (_tools.tool == Tool.hand) {
+      if (tool == Tool.hand) {
         _mode = _Mode.pan;
+      } else if (tool.needsSource && _tools.pickingSource) {
+        _setSource(e.localPosition);
       } else {
         _startTool(e);
+        if (tool.needsSource && _drag != null) {
+          _longPress = Timer(const Duration(milliseconds: 500), () {
+            final drag = _drag;
+            if (!mounted || drag == null || drag.moved) return;
+            _setSource(_toScreen(drag.start));
+            setState(() {
+              _drag = null;
+              _toolPointer = null;
+              _mode = _Mode.none;
+            });
+          });
+        }
       }
     } else if (_pointers.length == 2) {
+      _longPress?.cancel();
       _cancelTool();
       _startPinch();
     }
+  }
+
+  void _setSource(Offset screen) {
+    final d = _toDoc(screen);
+    if (d.dx < 0 || d.dy < 0 || d.dx > _doc.width || d.dy > _doc.height) {
+      return;
+    }
+    _tools.setSource(d);
+    _c.notify('Origen fijado. Ahora pinta donde quieras copiarlo.');
+  }
+
+  @override
+  void dispose() {
+    _longPress?.cancel();
+    super.dispose();
   }
 
   void _onMove(PointerMoveEvent e) {
@@ -214,6 +254,7 @@ class _CanvasViewState extends State<CanvasView> {
 
   void _onUp(PointerEvent e, {bool cancelled = false}) {
     if (!_pointers.containsKey(e.pointer)) return;
+    _longPress?.cancel();
     _pointers.remove(e.pointer);
     switch (_mode) {
       case _Mode.tool:
@@ -367,11 +408,29 @@ class _CanvasViewState extends State<CanvasView> {
         drag.points.add(doc);
       case Tool.brush:
       case Tool.eraser:
+      case Tool.clone:
+      case Tool.heal:
+      case Tool.blur:
+      case Tool.magic:
         final layer = _c.activeLayer;
         if (layer != null && layer.isText) {
           _c.notify(
-            'No se puede pintar sobre una capa de texto. Selecciona una capa '
-            'de imagen o añade una capa vacía.',
+            tool == Tool.brush || tool == Tool.eraser
+                ? 'No se puede pintar sobre una capa de texto. Selecciona una '
+                      'capa de imagen o añade una capa vacía.'
+                : 'Esta herramienta solo funciona sobre capas de imagen. '
+                      'Selecciona una en «Capas».',
+            isError: true,
+          );
+          return;
+        }
+        if (tool.needsSource && _tools.source == null) {
+          _c.notify(
+            context.isDesktop
+                ? 'Primero elige el origen: Alt+clic sobre la zona que '
+                      'quieres copiar.'
+                : 'Primero elige el origen: mantén pulsado sobre la zona que '
+                      'quieres copiar o usa «Fijar origen».',
             isError: true,
           );
           return;
@@ -395,6 +454,7 @@ class _CanvasViewState extends State<CanvasView> {
     final doc = _toDoc(screen);
     if (!drag.moved && (doc - drag.start).distance * _k < 3) return;
     drag.moved = true;
+    _longPress?.cancel();
     drag.current = doc;
     switch (drag.tool) {
       case Tool.move:
@@ -424,6 +484,10 @@ class _CanvasViewState extends State<CanvasView> {
         }
       case Tool.brush:
       case Tool.eraser:
+      case Tool.clone:
+      case Tool.heal:
+      case Tool.blur:
+      case Tool.magic:
         final size = _tools.currentBrush.size;
         final step = math.max(0.5, math.min(size * 0.08, 4 / _k));
         if ((doc - drag.points.last).distance >= step) drag.points.add(doc);
@@ -484,7 +548,14 @@ class _CanvasViewState extends State<CanvasView> {
         _endSelect(drag);
       case Tool.brush:
       case Tool.eraser:
+      case Tool.clone:
+      case Tool.heal:
+      case Tool.blur:
         _endStroke(drag);
+      case Tool.magic:
+        _tools.addMagicStroke(
+          MagicStroke(List.of(drag.points), _tools.currentBrush.size),
+        );
       case Tool.text:
         if (!drag.moved) _textAt(drag.start);
       case Tool.hand:
@@ -531,17 +602,28 @@ class _CanvasViewState extends State<CanvasView> {
   }
 
   void _endStroke(_ToolDrag drag) {
-    final erase = drag.tool == Tool.eraser;
     final brush = _tools.currentBrush;
-    final pending = _PendingStroke(List.of(drag.points), brush, erase);
+    final pending = _PendingStroke(List.of(drag.points), brush, drag.tool);
     _pending = pending;
-    _c
-        .paintStroke(
-          [for (final p in drag.points) DocPoint(x: p.dx, y: p.dy)],
+    final points = [for (final p in drag.points) DocPoint(x: p.dx, y: p.dy)];
+    final Future<bool> done;
+    switch (drag.tool) {
+      case Tool.clone:
+      case Tool.heal:
+        final off = _tools.offsetForStroke(drag.points.first) ?? Offset.zero;
+        done = _c.cloneStroke(
+          points,
           brush,
-          erase: erase,
-        )
-        .then((ok) {
+          off.dx,
+          off.dy,
+          heal: drag.tool == Tool.heal,
+        );
+      case Tool.blur:
+        done = _c.effectStroke(points, brush, _tools.effect, _tools.strength);
+      default:
+        done = _c.paintStroke(points, brush, erase: drag.tool == Tool.eraser);
+    }
+    done.then((ok) {
           if (!mounted || _pending != pending) return;
           if (!ok) {
             setState(() => _pending = null);
@@ -576,7 +658,12 @@ class _CanvasViewState extends State<CanvasView> {
       Tool.hand => SystemMouseCursors.grab,
       Tool.move => SystemMouseCursors.move,
       Tool.select => SystemMouseCursors.precise,
-      Tool.brush || Tool.eraser => SystemMouseCursors.precise,
+      Tool.brush ||
+      Tool.eraser ||
+      Tool.clone ||
+      Tool.heal ||
+      Tool.blur ||
+      Tool.magic => SystemMouseCursors.precise,
       Tool.text => SystemMouseCursors.text,
     };
   }
@@ -601,7 +688,7 @@ class _CanvasViewState extends State<CanvasView> {
                 child: MouseRegion(
                   cursor: _cursor,
                   onHover: (e) {
-                    if (_tools.tool == Tool.brush || _tools.tool == Tool.eraser) {
+                    if (_tools.tool.paints) {
                       setState(() => _hover = e.localPosition);
                     }
                   },
@@ -820,17 +907,70 @@ class _CanvasPainter extends CustomPainter {
       }
     }
 
+    // Magic eraser marks, drawn as one translucent layer.
+    final magic = [
+      ...s._tools.magicStrokes.map((m) => (m.points, m.size)),
+      if (drag != null && drag.tool == Tool.magic)
+        (drag.points, s._tools.currentBrush.size),
+    ];
+    if (magic.isNotEmpty && tool == Tool.magic) {
+      canvas.saveLayer(
+        s._docScreenRect,
+        Paint()..color = const Color(0x8CFF4D6D),
+      );
+      for (final (pts, size) in magic) {
+        _stroke(
+          canvas,
+          pts,
+          BrushSettings(size: size, hardness: 1, opacity: 1, color: 0xFFFF4D6D),
+          Tool.brush,
+        );
+      }
+      canvas.restore();
+    }
+
     final pending = s._pending;
     if (pending != null) {
-      _stroke(canvas, pending.points, pending.brush, pending.erase);
+      _stroke(canvas, pending.points, pending.brush, pending.tool);
     }
-    if (drag != null && (drag.tool == Tool.brush || drag.tool == Tool.eraser)) {
-      _stroke(canvas, drag.points, s._tools.currentBrush, drag.tool == Tool.eraser);
+    if (drag != null && drag.tool.paints && drag.tool != Tool.magic) {
+      _stroke(canvas, drag.points, s._tools.currentBrush, drag.tool);
+    }
+
+    // Clone source marker.
+    final source = s._tools.source;
+    final hover = s._hover;
+    if (tool.needsSource && source != null) {
+      final offset = s._tools.sourceOffset;
+      var at = source;
+      if (offset != null) {
+        if (drag != null && drag.tool.needsSource) {
+          at = drag.current + offset;
+        } else if (hover != null) {
+          at = s._toDoc(hover) + offset;
+        }
+      } else if (drag != null && drag.tool.needsSource) {
+        at = source + (drag.current - drag.start);
+      }
+      final p = s._toScreen(at);
+      final r = math.max(4.0, s._tools.currentBrush.size * s._k / 2);
+      final dark = Paint()
+        ..color = Colors.black54
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      final light = Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      for (final paint in [dark, light]) {
+        canvas.drawCircle(p, r, paint);
+        canvas.drawLine(p - const Offset(6, 0), p + const Offset(6, 0), paint);
+        canvas.drawLine(p - const Offset(0, 6), p + const Offset(0, 6), paint);
+      }
     }
 
     // Brush outline under the mouse.
-    final hover = s._hover;
-    if (hover != null && (tool == Tool.brush || tool == Tool.eraser)) {
+    if (hover != null && tool.paints) {
       final radius = math.max(1.0, s._tools.currentBrush.size * s._k / 2);
       canvas.drawCircle(
         hover,
@@ -851,12 +991,16 @@ class _CanvasPainter extends CustomPainter {
     }
   }
 
-  void _stroke(Canvas canvas, List<Offset> pts, BrushSettings b, bool erase) {
+  void _stroke(Canvas canvas, List<Offset> pts, BrushSettings b, Tool tool) {
     if (pts.isEmpty) return;
     final width = math.max(1.0, b.size * s._k);
-    final color = erase
-        ? const Color(0xFFFFFFFF).withValues(alpha: 0.45)
-        : Color(b.color).withValues(alpha: Color(b.color).a * b.opacity);
+    final color = switch (tool) {
+      Tool.brush =>
+        Color(b.color).withValues(alpha: Color(b.color).a * b.opacity),
+      Tool.eraser => const Color(0xFFFFFFFF).withValues(alpha: 0.45),
+      // Retouch previews only show where the brush went.
+      _ => const Color(0xFFFFFFFF).withValues(alpha: 0.28),
+    };
     final soft = (1 - b.hardness).clamp(0.0, 1.0);
     final paint = Paint()
       ..color = color

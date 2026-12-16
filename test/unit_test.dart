@@ -7,7 +7,7 @@ import 'package:estudio_foto/src/editor/preview_decoder.dart';
 import 'package:estudio_foto/src/engine/engine.dart';
 import 'package:estudio_foto/src/services/platform_services.dart';
 import 'package:estudio_foto/src/services/project_store.dart';
-import 'package:estudio_foto/src/ui/background_removal.dart';
+import 'package:estudio_foto/src/ui/ai_models.dart';
 import 'package:estudio_foto/src/ui/crop.dart';
 import 'package:estudio_foto/src/ui/curve_editor.dart';
 import 'package:flutter/painting.dart' show Size, Rect;

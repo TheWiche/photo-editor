@@ -94,6 +94,13 @@ class ToolOptionsBar extends StatelessWidget {
       case Tool.brush:
       case Tool.eraser:
         return _brushOptions(context, tool == Tool.eraser);
+      case Tool.clone:
+      case Tool.heal:
+        return _sourceOptions(context);
+      case Tool.blur:
+        return _effectOptions(context);
+      case Tool.magic:
+        return _magicOptions(context);
       case Tool.text:
         return [
           FilledButton.tonalIcon(
@@ -236,60 +243,195 @@ class ToolOptionsBar extends StatelessWidget {
     ];
   }
 
+  Widget _slider(
+    String label,
+    String value,
+    double v,
+    double min,
+    double max,
+    ValueChanged<double> f,
+    String key,
+  ) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text('$label $value'),
+      SizedBox(
+        width: 110,
+        child: Slider(
+          key: ValueKey(key),
+          value: v.clamp(min, max),
+          min: min,
+          max: max,
+          onChanged: f,
+        ),
+      ),
+    ],
+  );
+
+  Widget _sizeSlider() {
+    final b = tools.currentBrush;
+    return _slider(
+      'Tamaño',
+      '${b.size.round()} px',
+      b.size,
+      1,
+      500,
+      (v) => tools.currentBrush = b.copyWith(size: v),
+      'brush-size',
+    );
+  }
+
+  Widget _hardnessSlider() {
+    final b = tools.currentBrush;
+    return _slider(
+      'Dureza',
+      '${(b.hardness * 100).round()} %',
+      b.hardness,
+      0,
+      1,
+      (v) => tools.currentBrush = b.copyWith(hardness: v),
+      'brush-hardness',
+    );
+  }
+
+  Widget _opacitySlider() {
+    final b = tools.currentBrush;
+    return _slider(
+      'Opacidad',
+      '${(b.opacity * 100).round()} %',
+      b.opacity,
+      0.01,
+      1,
+      (v) => tools.currentBrush = b.copyWith(opacity: v),
+      'brush-opacity',
+    );
+  }
+
+  List<Widget> _sourceOptions(BuildContext context) {
+    final hasSource = tools.source != null;
+    return [
+      FilterChip(
+        key: const ValueKey('pick-source'),
+        avatar: const Icon(Icons.my_location, size: 18),
+        label: Text(tools.pickingSource ? 'Toca el origen…' : 'Fijar origen'),
+        tooltip: context.isDesktop
+            ? 'Elige de dónde copiar (también con Alt+clic)'
+            : 'Elige de dónde copiar (también manteniendo pulsado)',
+        selected: tools.pickingSource,
+        onSelected: (v) => tools.pickingSource = v,
+      ),
+      const SizedBox(width: 8),
+      Text(
+        hasSource ? 'Origen fijado' : 'Sin origen',
+        key: const ValueKey('source-status'),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: hasSource ? AppColors.accent : AppColors.textMuted,
+        ),
+      ),
+      const SizedBox(width: 12),
+      _sizeSlider(),
+      _hardnessSlider(),
+      _opacitySlider(),
+    ];
+  }
+
+  List<Widget> _effectOptions(BuildContext context) {
+    return [
+      SegmentedButton<RetouchEffect>(
+        showSelectedIcon: false,
+        segments: [
+          for (final e in RetouchEffect.values)
+            ButtonSegment(
+              value: e,
+              label: Text(effectLabels[e]!),
+              icon: Icon(
+                e == RetouchEffect.blur ? Icons.blur_on : Icons.grid_on,
+                size: 18,
+              ),
+            ),
+        ],
+        selected: {tools.effect},
+        onSelectionChanged: (v) => tools.effect = v.first,
+      ),
+      const SizedBox(width: 8),
+      _slider(
+        'Intensidad',
+        '${(tools.strength * 100).round()} %',
+        tools.strength,
+        0.05,
+        1,
+        (v) => tools.strength = v,
+        'effect-strength',
+      ),
+      _sizeSlider(),
+      const SizedBox(width: 4),
+      Tooltip(
+        message: controller.hasSelection
+            ? 'Aplica el efecto a toda la zona seleccionada'
+            : 'Haz antes una selección (herramienta Selección)',
+        child: OutlinedButton.icon(
+          key: const ValueKey('effect-selection'),
+          onPressed: controller.hasSelection
+              ? () => controller.applyEffectToSelection(
+                  tools.effect,
+                  tools.strength,
+                )
+              : null,
+          icon: const Icon(Icons.highlight_alt, size: 18),
+          label: const Text('Aplicar a la selección'),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _magicOptions(BuildContext context) {
+    final actions = AppScope.of(context).actions;
+    final n = tools.magicStrokes.length;
+    return [
+      Text(
+        n == 0 ? 'Sin marcar' : (n == 1 ? '1 trazo' : '$n trazos'),
+        key: const ValueKey('magic-count'),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: AppColors.textMuted,
+        ),
+      ),
+      const SizedBox(width: 8),
+      FilledButton.icon(
+        key: const ValueKey('magic-apply'),
+        onPressed: n == 0 ? null : actions.magicErase,
+        icon: const Icon(Icons.auto_awesome, size: 18),
+        label: const Text('Borrar'),
+      ),
+      const SizedBox(width: 6),
+      TextButton(
+        key: const ValueKey('magic-clear'),
+        onPressed: n == 0 ? null : tools.clearMagicStrokes,
+        child: const Text('Limpiar'),
+      ),
+      Tooltip(
+        message: controller.hasSelection
+            ? 'Borra con IA lo que está seleccionado'
+            : 'Haz antes una selección (herramienta Selección)',
+        child: TextButton.icon(
+          key: const ValueKey('magic-selection'),
+          onPressed: controller.hasSelection
+              ? () => actions.magicErase(selectionOnly: true)
+              : null,
+          icon: const Icon(Icons.highlight_alt, size: 18),
+          label: const Text('Borrar selección'),
+        ),
+      ),
+      const SizedBox(width: 8),
+      _sizeSlider(),
+    ];
+  }
+
   List<Widget> _brushOptions(BuildContext context, bool eraser) {
     final b = tools.currentBrush;
-    Widget slider(
-      String label,
-      String value,
-      double v,
-      double min,
-      double max,
-      ValueChanged<double> f,
-      String key,
-    ) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('$label $value'),
-        SizedBox(
-          width: 110,
-          child: Slider(
-            key: ValueKey(key),
-            value: v.clamp(min, max),
-            min: min,
-            max: max,
-            onChanged: f,
-          ),
-        ),
-      ],
-    );
     return [
-      slider(
-        'Tamaño',
-        '${b.size.round()} px',
-        b.size,
-        1,
-        500,
-        (v) => tools.currentBrush = b.copyWith(size: v),
-        'brush-size',
-      ),
-      slider(
-        'Dureza',
-        '${(b.hardness * 100).round()} %',
-        b.hardness,
-        0,
-        1,
-        (v) => tools.currentBrush = b.copyWith(hardness: v),
-        'brush-hardness',
-      ),
-      slider(
-        'Opacidad',
-        '${(b.opacity * 100).round()} %',
-        b.opacity,
-        0.01,
-        1,
-        (v) => tools.currentBrush = b.copyWith(opacity: v),
-        'brush-opacity',
-      ),
+      _sizeSlider(),
+      _hardnessSlider(),
+      _opacitySlider(),
       if (!eraser)
         ColorSwatchButton(
           key: const ValueKey('brush-color'),

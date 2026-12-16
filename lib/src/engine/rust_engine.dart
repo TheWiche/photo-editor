@@ -16,19 +16,29 @@ class RustPhotoEngine implements PhotoEngine {
       _RustDocument(await rust.Editor.openProject(bytes: bytes));
 
   @override
-  ModelInfo backgroundModel() => rust.backgroundModel();
+  ModelInfo modelInfo(AiModel model) => switch (model) {
+    AiModel.background => rust.backgroundModel(),
+    AiModel.eraser => rust.eraserModel(),
+  };
 
   @override
-  String? backgroundModelPath(String dir) =>
-      rust.backgroundModelPath(dir: dir);
+  String? modelPath(AiModel model, String dir) => switch (model) {
+    AiModel.background => rust.backgroundModelPath(dir: dir),
+    AiModel.eraser => rust.eraserModelPath(dir: dir),
+  };
 
   @override
-  Stream<DownloadProgress> downloadBackgroundModel(String dir) =>
-      rust.downloadBackgroundModel(dir: dir);
+  Stream<DownloadProgress> downloadModel(AiModel model, String dir) =>
+      switch (model) {
+        AiModel.background => rust.downloadBackgroundModel(dir: dir),
+        AiModel.eraser => rust.downloadEraserModel(dir: dir),
+      };
 
   @override
-  Future<void> deleteBackgroundModel(String dir) =>
-      rust.deleteBackgroundModel(dir: dir);
+  Future<void> deleteModel(AiModel model, String dir) => switch (model) {
+    AiModel.background => rust.deleteBackgroundModel(dir: dir),
+    AiModel.eraser => rust.deleteEraserModel(dir: dir),
+  };
 }
 
 class _RustDocument implements EditorDocument {
@@ -165,6 +175,56 @@ class _RustDocument implements EditorDocument {
     BrushSettings brush, {
     required bool erase,
   }) => _e.paintStroke(points: points, brush: brush, erase: erase);
+
+  @override
+  Future<void> cloneStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double sourceDx,
+    double sourceDy,
+  ) => _e.cloneStroke(
+    points: points,
+    brush: brush,
+    sourceDx: sourceDx,
+    sourceDy: sourceDy,
+  );
+
+  @override
+  Future<void> healStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double sourceDx,
+    double sourceDy,
+  ) => _e.healStroke(
+    points: points,
+    brush: brush,
+    sourceDx: sourceDx,
+    sourceDy: sourceDy,
+  );
+
+  @override
+  Future<void> effectStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    RetouchEffect effect,
+    double strength,
+  ) => _e.effectStroke(
+    points: points,
+    brush: brush,
+    effect: effect,
+    strength: strength,
+  );
+
+  @override
+  Future<void> applyEffectToSelection(RetouchEffect effect, double strength) =>
+      _e.applyEffectToSelection(effect: effect, strength: strength);
+
+  @override
+  Future<Uint32List> histogram(int id) => _e.histogram(id: id);
+
+  @override
+  Future<void> eraseWithAi(List<Stroke> strokes, String modelPath) =>
+      _e.eraseWithAi(strokes: strokes, modelPath: modelPath);
 
   @override
   Future<void> undo() => _e.undo();

@@ -21,14 +21,16 @@ use rayon::prelude::*;
 
 use super::adjust::{self, Compiled};
 use super::blend::{self, Pass};
-use super::paint;
+use super::inpaint;
+use super::paint::{self, Coverage};
 use super::project;
 use super::raster::Raster;
+use super::retouch;
 use super::selection::{self, Selection};
 use super::text;
 use crate::api::editor::{
     Adjustments, BlendMode, BrushSettings, DocInfo, ExportFormat, LayerInfo, LayerKind, Point,
-    PreviewImage, Rect, SelectionMode, TextSpec,
+    PreviewImage, Rect, RetouchEffect, SelectionMode, Stroke, TextSpec,
 };
 
 /// Maximum number of undo steps kept.
@@ -726,6 +728,7 @@ impl Document {
         adjustments: Adjustments,
         commit: bool,
     ) -> Result<()> {
+        adjust::validate(&adjustments)?;
         let adjustments = adjust::sanitize(&adjustments);
         self.edit_continuous(commit, |s| {
             s.layer_mut(id)?.adjustments = adjustments;
@@ -1030,6 +1033,198 @@ impl Document {
             Some(px) => self.replace_pixels(layer.id, px),
             None => Ok(()),
         }
+    }
+
+    // ---- retouch -------------------------------------------------------------------------
+
+    fn active_image(&self) -> Result<Layer> {
+        let layer = self.state.active_layer()?.clone();
+        if layer.kind != LayerKind::Image {
+            bail!("the active layer is a text layer");
+        }
+        Ok(layer)
+    }
+
+    fn commit_pixels(&mut self, id: u32, pixels: Option<Raster>) -> Result<()> {
+        match pixels {
+            Some(px) => self.replace_pixels(id, px),
+            None => Ok(()),
+        }
+    }
+
+    /// Raw stroke coverage on `layer` (before opacity and selection).
+    fn brush_coverage(
+        layer: &Layer,
+        points: &[Point],
+        brush: &BrushSettings,
+    ) -> Result<Option<Coverage>> {
+        paint::stroke_coverage(
+            layer.pixels.width,
+            layer.pixels.height,
+            layer.placement(),
+            points,
+            brush.size,
+            brush.hardness,
+        )
+    }
+
+    fn brush_opacity(brush: &BrushSettings) -> f32 {
+        if brush.opacity.is_finite() {
+            brush.opacity.clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// Source offset in layer pixels.
+    fn layer_offset(layer: &Layer, dx: f32, dy: f32) -> Result<(f32, f32)> {
+        if !(dx.is_finite() && dy.is_finite()) {
+            bail!("invalid source offset");
+        }
+        Ok((dx / layer.scale, dy / layer.scale))
+    }
+
+    pub fn clone_stroke(
+        &mut self,
+        points: &[Point],
+        brush: &BrushSettings,
+        dx: f32,
+        dy: f32,
+    ) -> Result<()> {
+        let layer = self.active_image()?;
+        let (sx, sy) = Self::layer_offset(&layer, dx, dy)?;
+        let Some(cov) = Self::brush_coverage(&layer, points, brush)? else {
+            return Ok(());
+        };
+        let Some(cov) = cov.finish(
+            Self::brush_opacity(brush),
+            layer.placement(),
+            self.selection.as_ref(),
+        ) else {
+            return Ok(());
+        };
+        let out = retouch::clone(&layer.pixels, &cov, sx, sy);
+        self.commit_pixels(layer.id, out)
+    }
+
+    pub fn heal_stroke(
+        &mut self,
+        points: &[Point],
+        brush: &BrushSettings,
+        dx: f32,
+        dy: f32,
+    ) -> Result<()> {
+        let layer = self.active_image()?;
+        let (sx, sy) = Self::layer_offset(&layer, dx, dy)?;
+        let Some(cov) = Self::brush_coverage(&layer, points, brush)? else {
+            return Ok(());
+        };
+        // A ring of untouched pixels around the stroke carries the destination colour.
+        let cov = cov.expanded(4, layer.pixels.width as usize, layer.pixels.height as usize);
+        let hole: Vec<bool> = cov.k.iter().map(|&k| k > 0.0).collect();
+        let Some(cov) = cov.finish(
+            Self::brush_opacity(brush),
+            layer.placement(),
+            self.selection.as_ref(),
+        ) else {
+            return Ok(());
+        };
+        let out = retouch::heal(&layer.pixels, &cov, &hole, sx, sy);
+        self.commit_pixels(layer.id, out)
+    }
+
+    pub fn effect_stroke(
+        &mut self,
+        points: &[Point],
+        brush: &BrushSettings,
+        effect: RetouchEffect,
+        strength: f32,
+    ) -> Result<()> {
+        let layer = self.active_image()?;
+        if !strength.is_finite() || strength <= 0.0 {
+            return Ok(());
+        }
+        let strength = strength.min(1.0);
+        let Some(cov) = Self::brush_coverage(&layer, points, brush)? else {
+            return Ok(());
+        };
+        let Some(cov) = cov.finish(
+            Self::brush_opacity(brush),
+            layer.placement(),
+            self.selection.as_ref(),
+        ) else {
+            return Ok(());
+        };
+        let size = brush.size / layer.scale;
+        let amount = match effect {
+            RetouchEffect::Blur => 0.5 + strength * size / 4.0,
+            RetouchEffect::Pixelate => (strength * size / 2.0).max(2.0),
+        };
+        let out = retouch::effect(&layer.pixels, &cov, effect, amount.min(1000.0))?;
+        self.commit_pixels(layer.id, out)
+    }
+
+    pub fn apply_effect_to_selection(
+        &mut self,
+        effect: RetouchEffect,
+        strength: f32,
+    ) -> Result<()> {
+        let sel = self.require_selection()?;
+        let layer = self.active_image()?;
+        if !strength.is_finite() || strength <= 0.0 {
+            return Ok(());
+        }
+        let strength = strength.min(1.0);
+        let Some(cov) = Coverage::from_selection(
+            sel,
+            layer.pixels.width,
+            layer.pixels.height,
+            layer.placement(),
+        ) else {
+            return Ok(());
+        };
+        let longest = cov.w.max(cov.h) as f32;
+        let amount = match effect {
+            RetouchEffect::Blur => 0.5 + strength * 0.05 * longest,
+            RetouchEffect::Pixelate => (strength * 0.1 * longest).max(2.0),
+        };
+        let out = retouch::effect(&layer.pixels, &cov, effect, amount.min(1000.0))?;
+        self.commit_pixels(layer.id, out)
+    }
+
+    pub fn histogram(&self, id: u32) -> Result<Vec<u32>> {
+        Ok(retouch::histogram(&self.state.layer(id)?.pixels))
+    }
+
+    /// Magic eraser on the active image layer: the strokes (limited to the selection), or
+    /// the selection when there are no strokes.
+    pub fn erase_with_ai(
+        &mut self,
+        strokes: &[Stroke],
+        model_path: &std::path::Path,
+    ) -> Result<()> {
+        let layer = self.active_image()?;
+        let (lw, lh) = (layer.pixels.width, layer.pixels.height);
+        let at = layer.placement();
+        let hole = if strokes.is_empty() {
+            let sel = self
+                .selection
+                .as_ref()
+                .ok_or_else(|| anyhow!("paint over the area to erase or select it first"))?;
+            Coverage::from_selection(sel, lw, lh, at)
+        } else {
+            let mut covs = Vec::with_capacity(strokes.len());
+            for s in strokes {
+                if let Some(c) = paint::stroke_coverage(lw, lh, at, &s.points, s.size, 1.0)? {
+                    covs.push(c);
+                }
+            }
+            Coverage::union(covs).and_then(|c| c.finish(1.0, at, self.selection.as_ref()))
+        };
+        let hole =
+            hole.ok_or_else(|| anyhow!("the area to erase does not cover the active layer"))?;
+        let out = inpaint::erase(&layer.pixels, &hole, model_path)?;
+        self.commit_pixels(layer.id, out)
     }
 
     // ---- rendering -----------------------------------------------------------------------

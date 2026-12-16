@@ -395,7 +395,7 @@ impl Editor {
         source_dx: f32,
         source_dy: f32,
     ) -> Result<()> {
-        todo!()
+        self.doc.clone_stroke(&points, &brush, source_dx, source_dy)
     }
 
     /// Healing brush: like `clone_stroke`, but blends the copied texture with the
@@ -407,7 +407,7 @@ impl Editor {
         source_dx: f32,
         source_dy: f32,
     ) -> Result<()> {
-        todo!()
+        self.doc.heal_stroke(&points, &brush, source_dx, source_dy)
     }
 
     /// Paints blur or pixelation. `strength` is 0..1.
@@ -418,17 +418,21 @@ impl Editor {
         effect: RetouchEffect,
         strength: f32,
     ) -> Result<()> {
-        todo!()
+        self.doc.effect_stroke(&points, &brush, effect, strength)
     }
 
     /// Blurs or pixelates the selected area of the active layer.
-    pub fn apply_effect_to_selection(&mut self, effect: RetouchEffect, strength: f32) -> Result<()> {
-        todo!()
+    pub fn apply_effect_to_selection(
+        &mut self,
+        effect: RetouchEffect,
+        strength: f32,
+    ) -> Result<()> {
+        self.doc.apply_effect_to_selection(effect, strength)
     }
 
     /// 256 luminance bins of the layer's source pixels (before adjustments).
     pub fn histogram(&self, id: u32) -> Result<Vec<u32>> {
-        todo!()
+        self.doc.histogram(id)
     }
 
     // ----- Projects -----
@@ -455,7 +459,7 @@ impl Editor {
     /// Magic eraser: fills the area covered by `strokes` (or, when `strokes` is empty,
     /// the current selection) of the active image layer with plausible background.
     pub fn erase_with_ai(&mut self, strokes: Vec<Stroke>, model_path: String) -> Result<()> {
-        todo!()
+        self.doc.erase_with_ai(&strokes, Path::new(&model_path))
     }
 
     /// Removes the background of the active image layer using the model at `model_path`.
@@ -477,19 +481,39 @@ pub struct DownloadProgress {
     pub total: u64,
 }
 
+fn model_info(spec: &model::ModelSpec) -> ModelInfo {
+    ModelInfo {
+        name: spec.name.to_string(),
+        license: spec.license.to_string(),
+        size_bytes: spec.size,
+    }
+}
+
+fn model_path(spec: &model::ModelSpec, dir: &str) -> Option<String> {
+    model::installed_path(spec, Path::new(dir)).map(|p| p.to_string_lossy().into_owned())
+}
+
+fn download_model(
+    spec: &model::ModelSpec,
+    dir: &str,
+    progress: StreamSink<DownloadProgress>,
+) -> Result<()> {
+    model::download(spec, Path::new(dir), |received, total| {
+        // A closed stream (screen left) must not abort the download.
+        let _ = progress.add(DownloadProgress { received, total });
+    })?;
+    Ok(())
+}
+
 #[frb(sync)]
 pub fn background_model() -> ModelInfo {
-    ModelInfo {
-        name: model::MODEL_NAME.to_string(),
-        license: model::MODEL_LICENSE.to_string(),
-        size_bytes: model::MODEL_SIZE,
-    }
+    model_info(&model::BACKGROUND)
 }
 
 /// Path of the installed model inside `dir`, or `None` when not downloaded.
 #[frb(sync)]
 pub fn background_model_path(dir: String) -> Option<String> {
-    model::installed_path(Path::new(&dir)).map(|p| p.to_string_lossy().into_owned())
+    model_path(&model::BACKGROUND, &dir)
 }
 
 /// Downloads the model once into `dir`, reporting progress.
@@ -497,32 +521,28 @@ pub fn download_background_model(
     dir: String,
     progress: StreamSink<DownloadProgress>,
 ) -> Result<()> {
-    model::download(Path::new(&dir), |received, total| {
-        // A closed stream (screen left) must not abort the download.
-        let _ = progress.add(DownloadProgress { received, total });
-    })?;
-    Ok(())
+    download_model(&model::BACKGROUND, &dir, progress)
 }
 
 pub fn delete_background_model(dir: String) -> Result<()> {
-    model::delete(Path::new(&dir))
+    model::delete(&model::BACKGROUND, Path::new(&dir))
 }
 
 #[frb(sync)]
 pub fn eraser_model() -> ModelInfo {
-    todo!()
+    model_info(&model::ERASER)
 }
 
 /// Path of the installed eraser model inside `dir`, or `None` when not downloaded.
 #[frb(sync)]
 pub fn eraser_model_path(dir: String) -> Option<String> {
-    todo!()
+    model_path(&model::ERASER, &dir)
 }
 
 pub fn download_eraser_model(dir: String, progress: StreamSink<DownloadProgress>) -> Result<()> {
-    todo!()
+    download_model(&model::ERASER, &dir, progress)
 }
 
 pub fn delete_eraser_model(dir: String) -> Result<()> {
-    todo!()
+    model::delete(&model::ERASER, Path::new(&dir))
 }

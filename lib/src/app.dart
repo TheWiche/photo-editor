@@ -11,7 +11,7 @@ import 'engine/engine.dart' show PhotoEngine;
 import 'services/platform_services.dart';
 import 'services/project_store.dart';
 import 'ui/app_scope.dart';
-import 'ui/background_removal.dart';
+import 'ui/ai_models.dart';
 import 'ui/editor_screen.dart';
 import 'ui/export_dialog.dart';
 import 'ui/projects_view.dart';
@@ -87,6 +87,9 @@ class _HomePageState extends State<HomePage> implements AppActions {
   late final AppLifecycleListener _lifecycle;
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   bool _picking = false;
+  final _focus = FocusNode(debugLabel: 'atajos');
+  bool _refocusScheduled = false;
+  int _docSerial = 0;
 
   @override
   void initState() {
@@ -99,17 +102,48 @@ class _HomePageState extends State<HomePage> implements AppActions {
       autosaveDelay: widget.autosaveDelay,
     );
     _noticeSub = _controller.notices.listen(_showNotice);
+    _controller.addListener(_onControllerChange);
+    FocusManager.instance.addListener(_onFocusChange);
     _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
     WidgetsBinding.instance.addPostFrameCallback((_) => _startup());
   }
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onFocusChange);
+    _focus.dispose();
     _lifecycle.dispose();
     _noticeSub.cancel();
     _controller.dispose();
     _tools.dispose();
     super.dispose();
+  }
+
+  void _onControllerChange() {
+    if (_controller.documentSerial != _docSerial) {
+      _docSerial = _controller.documentSerial;
+      _tools.resetForDocument();
+    }
+  }
+
+  /// Shortcuts live on [_focus]. When focus falls back to a scope (for
+  /// example after the window is deactivated, or a focused button goes away)
+  /// key events would not reach them, so take focus back. Text fields and
+  /// dialogs keep their own focus: only bare scopes are reclaimed.
+  void _onFocusChange() {
+    if (_refocusScheduled || _focus.hasFocus) return;
+    final f = FocusManager.instance.primaryFocus;
+    if (f != null && f is! FocusScopeNode) return;
+    _refocusScheduled = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _refocusScheduled = false;
+        if (!mounted || _focus.hasFocus) return;
+        final now = FocusManager.instance.primaryFocus;
+        if (now != null && now is! FocusScopeNode) return;
+        if (ModalRoute.of(context)?.isCurrent ?? true) _focus.requestFocus();
+      })
+      ..scheduleFrame();
   }
 
   void _showNotice(AppNotice n) {
@@ -337,6 +371,28 @@ class _HomePageState extends State<HomePage> implements AppActions {
     );
   }
 
+  @override
+  Future<void> showModels() => showModelsDialog(context, _controller);
+
+  @override
+  Future<void> magicErase({bool selectionOnly = false}) async {
+    if (!_controller.hasDocument || _controller.isBusy) return;
+    final strokes = selectionOnly ? const <MagicStroke>[] : _tools.magicStrokes;
+    if (strokes.isEmpty && !_controller.hasSelection) {
+      _controller.notify(
+        'Pinta primero sobre lo que quieras quitar, o haz una selección.',
+        isError: true,
+      );
+      return;
+    }
+    final done = await runMagicEraseFlow(
+      context,
+      _controller,
+      [for (final s in strokes) s.toEngine()],
+    );
+    if (done && !selectionOnly) _tools.clearMagicStrokes();
+  }
+
   // ---------------------------------------------------------- shortcuts
 
   VoidCallback _doc(VoidCallback f) => () {
@@ -374,9 +430,15 @@ class _HomePageState extends State<HomePage> implements AppActions {
     const SingleActivator(LogicalKeyboardKey.backspace): _doc(() {
       if (_controller.hasSelection) _controller.deleteSelection();
     }),
-    const SingleActivator(LogicalKeyboardKey.escape): _doc(
-      _controller.deselect,
-    ),
+    const SingleActivator(LogicalKeyboardKey.escape): _doc(() {
+      if (_tools.pickingSource) {
+        _tools.pickingSource = false;
+      } else if (_tools.tool == Tool.magic && _tools.magicStrokes.isNotEmpty) {
+        _tools.clearMagicStrokes();
+      } else {
+        _controller.deselect();
+      }
+    }),
     const SingleActivator(LogicalKeyboardKey.bracketLeft): _doc(
       () => _tools.resizeBrush(bigger: false),
     ),
@@ -401,6 +463,7 @@ class _HomePageState extends State<HomePage> implements AppActions {
         child: CallbackShortcuts(
           bindings: _bindings,
           child: Focus(
+            focusNode: _focus,
             autofocus: true,
             child: ListenableBuilder(
               listenable: _controller,

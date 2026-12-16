@@ -2,13 +2,16 @@
 //! public FFI contract lives in `api/editor.rs` and only delegates to these modules.
 
 pub mod adjust;
+pub mod ai;
 pub mod background;
 pub mod blend;
 pub mod document;
+pub mod inpaint;
 pub mod model;
 pub mod paint;
 pub mod project;
 pub mod raster;
+pub mod retouch;
 pub mod selection;
 pub mod text;
 

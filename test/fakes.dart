@@ -441,6 +441,84 @@ class FakeDocument implements EditorDocument {
     _push();
   });
 
+  /// Recorded retouch calls: (kind, points, brush, dx, dy).
+  final retouches = <(String, List<DocPoint>, BrushSettings, double, double)>[];
+  final effects = <(RetouchEffect, double, int)>[];
+  final aiErases = <(List<Stroke>, String)>[];
+
+  void _imageOnly() {
+    if (activeLayer.kind == LayerKind.text) {
+      throw AnyhowException('la capa activa es de texto');
+    }
+  }
+
+  @override
+  Future<void> cloneStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double sourceDx,
+    double sourceDy,
+  ) => _op('cloneStroke', () {
+    _imageOnly();
+    retouches.add(('clone', points, brush, sourceDx, sourceDy));
+    _push();
+  });
+
+  @override
+  Future<void> healStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double sourceDx,
+    double sourceDy,
+  ) => _op('healStroke', () {
+    _imageOnly();
+    retouches.add(('heal', points, brush, sourceDx, sourceDy));
+    _push();
+  });
+
+  @override
+  Future<void> effectStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    RetouchEffect effect,
+    double strength,
+  ) => _op('effectStroke:${effect.name}', () {
+    _imageOnly();
+    effects.add((effect, strength, points.length));
+    _push();
+  });
+
+  @override
+  Future<void> applyEffectToSelection(RetouchEffect effect, double strength) =>
+      _op('applyEffectToSelection:${effect.name}', () {
+        _imageOnly();
+        if (selection == null) throw AnyhowException('no hay selección');
+        effects.add((effect, strength, 0));
+        _push();
+      });
+
+  /// Histogram returned by the fake: a ramp.
+  Uint32List histogramData = Uint32List.fromList(
+    List.generate(256, (i) => i * 10),
+  );
+
+  @override
+  Future<Uint32List> histogram(int id) => _op('histogram:$id', () {
+    _indexOf(id);
+    return histogramData;
+  });
+
+  @override
+  Future<void> eraseWithAi(List<Stroke> strokes, String modelPath) =>
+      _op('eraseWithAi:${strokes.length}:$modelPath', () {
+        _imageOnly();
+        if (strokes.isEmpty && selection == null) {
+          throw AnyhowException('no hay nada que borrar');
+        }
+        aiErases.add((strokes, modelPath));
+        _push();
+      });
+
   @override
   Future<void> undo() => _op('undo', () {
     _redo.add(_snap());
@@ -503,8 +581,17 @@ class FakeEngine implements PhotoEngine {
   FakeDocument get doc => docs.last;
   final _saved = <String, _Snapshot>{};
 
-  bool modelInstalled = false;
+  /// Installed models.
+  final installed = <AiModel>{};
+
+  /// Background model installed (kept for older tests).
+  bool get modelInstalled => installed.contains(AiModel.background);
+  set modelInstalled(bool v) =>
+      v ? installed.add(AiModel.background) : installed.remove(AiModel.background);
+
   int downloads = 0;
+  AiModel? lastDownload;
+  final deleted = <AiModel>[];
 
   /// Controls the download stream; created on each download.
   StreamController<DownloadProgress>? download;
@@ -513,6 +600,12 @@ class FakeEngine implements PhotoEngine {
     name: 'Segmentador de prueba',
     license: 'Apache-2.0',
     sizeBytes: BigInt.from(44 * 1024 * 1024),
+  );
+
+  static final eraser = ModelInfo(
+    name: 'Rellenador de prueba',
+    license: 'Apache-2.0',
+    sizeBytes: BigInt.from(200 * 1024 * 1024),
   );
 
   @override
@@ -544,21 +637,26 @@ class FakeEngine implements PhotoEngine {
   }
 
   @override
-  ModelInfo backgroundModel() => model;
+  ModelInfo modelInfo(AiModel m) => m == AiModel.background ? model : eraser;
 
   @override
-  String? backgroundModelPath(String dir) =>
-      modelInstalled ? '$dir/modelo.onnx' : null;
+  String? modelPath(AiModel m, String dir) => installed.contains(m)
+      ? (m == AiModel.background ? '$dir/modelo.onnx' : '$dir/borrador.onnx')
+      : null;
 
   @override
-  Stream<DownloadProgress> downloadBackgroundModel(String dir) {
+  Stream<DownloadProgress> downloadModel(AiModel m, String dir) {
     downloads++;
+    lastDownload = m;
     download = StreamController<DownloadProgress>();
     return download!.stream;
   }
 
   @override
-  Future<void> deleteBackgroundModel(String dir) async => modelInstalled = false;
+  Future<void> deleteModel(AiModel m, String dir) async {
+    deleted.add(m);
+    installed.remove(m);
+  }
 }
 
 class SavedFile {

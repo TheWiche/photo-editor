@@ -261,31 +261,39 @@ class _EditorScreenState extends State<EditorScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            width: 60,
+            width: 96,
             color: AppColors.panel,
             child: ListenableBuilder(
               listenable: tools,
               builder: (context, _) {
                 final toolButtons = _toolButtons(tools);
                 final actions = _imageActions(c);
-                Widget button(_Tool t, {bool enabled = true}) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: _RailButton(tool: t, enabled: enabled),
-                );
+                Widget group(List<Widget> buttons) =>
+                    Wrap(spacing: 2, runSpacing: 2, children: buttons);
+                Widget button(_Tool t, {bool enabled = true}) =>
+                    _RailButton(tool: t, enabled: enabled);
                 const divider = Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+                  padding: EdgeInsets.symmetric(vertical: 4, horizontal: 10),
                   child: Divider(),
                 );
+                // Two columns so every tool stays visible in short windows.
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 3,
+                  ),
                   child: Column(
                     children: [
-                      for (final t in toolButtons) button(t),
+                      group([for (final t in toolButtons) button(t)]),
                       divider,
-                      for (final t in actions.take(5))
-                        button(t, enabled: !cropping || t.selected),
-                      divider,
-                      button(actions.last, enabled: !cropping),
+                      group([
+                        for (final t in actions)
+                          button(
+                            t,
+                            enabled:
+                                !cropping || (t.selected && t != actions.last),
+                          ),
+                      ]),
                     ],
                   ),
                 );
@@ -356,6 +364,8 @@ class _EditorScreenState extends State<EditorScreen> {
                   scope.actions.openPhoto();
                 case 'add':
                   scope.actions.addLayerFromFile();
+                case 'models':
+                  scope.actions.showModels();
               }
             },
             itemBuilder: (_) => const [
@@ -392,6 +402,13 @@ class _EditorScreenState extends State<EditorScreen> {
                 child: ListTile(
                   leading: Icon(Icons.add_photo_alternate_outlined),
                   title: Text('Añadir imagen como capa'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'models',
+                child: ListTile(
+                  leading: Icon(Icons.memory),
+                  title: Text('Modelos de IA'),
                 ),
               ),
             ],
@@ -582,8 +599,10 @@ class _RailButton extends StatelessWidget {
         isSelected: tool.selected,
         onPressed: enabled ? tool.onPressed : null,
         style: IconButton.styleFrom(
-          fixedSize: const Size(44, 44),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          fixedSize: const Size(40, 40),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           backgroundColor: tool.selected ? const Color(0xFF23314D) : null,
           foregroundColor: tool.selected || tool.accent
               ? AppColors.accent
@@ -591,7 +610,7 @@ class _RailButton extends StatelessWidget {
         ),
         icon: RotatedBox(
           quarterTurns: tool.quarterTurns,
-          child: Icon(tool.icon, size: 22),
+          child: Icon(tool.icon, size: 20),
         ),
       ),
     );
@@ -626,12 +645,17 @@ class _TopBar extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 'Estudio Foto',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 18),
               Expanded(child: _DocTitle(controller: c)),
+              IconButton(
+                tooltip: 'Modelos de IA descargados',
+                onPressed: actions.showModels,
+                icon: const Icon(Icons.memory),
+              ),
               IconButton(
                 tooltip: 'Mis proyectos',
                 onPressed: actions.showProjects,
@@ -914,10 +938,7 @@ class _ActionList extends StatelessWidget {
             ListTile(
               leading: RotatedBox(
                 quarterTurns: t.quarterTurns,
-                child: Icon(
-                  t.icon,
-                  color: t.accent ? AppColors.accent : null,
-                ),
+                child: Icon(t.icon, color: t.accent ? AppColors.accent : null),
               ),
               title: Text(t.tooltip),
               onTap: () {

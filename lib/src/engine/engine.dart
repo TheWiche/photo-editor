@@ -12,11 +12,15 @@ export '../rust/api/editor.dart'
         DocInfo,
         DownloadProgress,
         ExportFormat,
+        HslShift,
         LayerInfo,
         LayerKind,
+        Levels,
         ModelInfo,
         PreviewImage,
+        RetouchEffect,
         SelectionMode,
+        Stroke,
         TextAlignment,
         TextSpec;
 
@@ -36,15 +40,18 @@ abstract interface class PhotoEngine {
   /// Opens bytes produced by [EditorDocument.saveProject].
   Future<EditorDocument> openProject(Uint8List bytes);
 
-  ModelInfo backgroundModel();
+  ModelInfo modelInfo(AiModel model);
 
-  /// Path of the installed background model in [dir], or null if missing.
-  String? backgroundModelPath(String dir);
+  /// Path of the installed [model] in [dir], or null if missing.
+  String? modelPath(AiModel model, String dir);
 
-  Stream<DownloadProgress> downloadBackgroundModel(String dir);
+  Stream<DownloadProgress> downloadModel(AiModel model, String dir);
 
-  Future<void> deleteBackgroundModel(String dir);
+  Future<void> deleteModel(AiModel model, String dir);
 }
+
+/// Downloadable AI models.
+enum AiModel { background, eraser }
 
 /// An open document with layers and undo history.
 ///
@@ -109,6 +116,40 @@ abstract interface class EditorDocument {
     required bool erase,
   });
 
+  // Retouch: image layers only, limited to the selection, one undo step each.
+
+  /// Copies from the pixel offset by ([sourceDx], [sourceDy]).
+  Future<void> cloneStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double sourceDx,
+    double sourceDy,
+  );
+
+  /// Like [cloneStroke] but blends with the destination's colour and light.
+  Future<void> healStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double sourceDx,
+    double sourceDy,
+  );
+
+  /// [strength] is 0..1.
+  Future<void> effectStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    RetouchEffect effect,
+    double strength,
+  );
+
+  Future<void> applyEffectToSelection(RetouchEffect effect, double strength);
+
+  /// 256 luminance bins of the layer before adjustments.
+  Future<Uint32List> histogram(int id);
+
+  /// Fills [strokes] (or the selection when empty) with plausible background.
+  Future<void> eraseWithAi(List<Stroke> strokes, String modelPath);
+
   Future<void> undo();
   Future<void> redo();
 
@@ -130,22 +171,64 @@ extension AdjustmentsX on Adjustments {
     contrast: 0,
     saturation: 0,
     curve: [],
+    levels: neutralLevels,
+    hsl: [],
   );
+
+  static const neutralLevels = Levels(black: 0, white: 1, gamma: 1);
+  static const neutralHsl = HslShift(hue: 0, saturation: 0, lightness: 0);
 
   Adjustments copyWith({
     double? brightness,
     double? contrast,
     double? saturation,
     List<CurvePoint>? curve,
+    Levels? levels,
+    List<HslShift>? hsl,
   }) => Adjustments(
     brightness: brightness ?? this.brightness,
     contrast: contrast ?? this.contrast,
     saturation: saturation ?? this.saturation,
     curve: curve ?? this.curve,
+    levels: levels ?? this.levels,
+    hsl: hsl ?? this.hsl,
   );
 
+  bool get basicNeutral => brightness == 0 && contrast == 0 && saturation == 0;
+  bool get levelsNeutral => levels == neutralLevels;
+  bool get hslNeutral =>
+      hsl.isEmpty || hsl.every((h) => h == neutralHsl);
+
   bool get isNeutral =>
-      brightness == 0 && contrast == 0 && saturation == 0 && curve.isEmpty;
+      basicNeutral && curve.isEmpty && levelsNeutral && hslNeutral;
+
+  /// Shift for colour band [i] (0 = red … 7 = magenta).
+  HslShift band(int i) => i < hsl.length ? hsl[i] : neutralHsl;
+
+  /// Copy with band [i] replaced; always 8 entries, or none when all neutral.
+  Adjustments withBand(int i, HslShift shift) {
+    final list = [for (var b = 0; b < 8; b++) b == i ? shift : band(b)];
+    return copyWith(
+      hsl: list.every((h) => h == neutralHsl) ? const [] : list,
+    );
+  }
+}
+
+extension LevelsX on Levels {
+  Levels copyWith({double? black, double? white, double? gamma}) => Levels(
+    black: black ?? this.black,
+    white: white ?? this.white,
+    gamma: gamma ?? this.gamma,
+  );
+}
+
+extension HslShiftX on HslShift {
+  HslShift copyWith({double? hue, double? saturation, double? lightness}) =>
+      HslShift(
+        hue: hue ?? this.hue,
+        saturation: saturation ?? this.saturation,
+        lightness: lightness ?? this.lightness,
+      );
 }
 
 extension TextSpecX on TextSpec {

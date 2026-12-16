@@ -25,7 +25,7 @@ class TipsCard extends StatelessWidget {
           : (Icons.space_dashboard_outlined, 'Herramientas, ajustes y capas están en la barra inferior.'),
       (Icons.layers_outlined, 'Pincel, ajustes y movimientos se aplican a la capa seleccionada.'),
       desktop
-          ? (Icons.keyboard_outlined, 'Ctrl+Z deshace, Ctrl+S guarda el proyecto y Ctrl+E exporta. Letras V, M, B, E, T, H eligen herramienta.')
+          ? (Icons.keyboard_outlined, 'Ctrl+Z deshace, Ctrl+S guarda el proyecto y Ctrl+E exporta. Cada herramienta tiene su letra: pasa el ratón por encima para verla.')
           : (Icons.save_outlined, 'Guarda en «Mis proyectos» para seguir más tarde; también se hace una copia automática.'),
     ];
     return Material(

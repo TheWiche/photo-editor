@@ -154,5 +154,75 @@ void main() {
     await shot(t, 'phone_9_save');
   }, skip: !enabled);
 
+  testWidgets('retouch screenshots', (t) async {
+    final engine = FakeEngine()..modelInstalled = true;
+    await pumpApp(t, engine: engine);
+    await openPhoto(t);
+    final doc = engine.doc;
+    await press(t, LogicalKeyboardKey.keyS);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await mouseDrag(t, [docToScreen(t, doc, 850, 300)]);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    final g = await t.startGesture(docToScreen(t, doc, 300, 300), kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(docToScreen(t, doc, 300 + i * 20.0, 300 + i * 8.0));
+      await t.pump();
+    }
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/retouch_1_clone.png'));
+    await g.up();
+    await t.pumpAndSettle();
+
+    await press(t, LogicalKeyboardKey.keyQ);
+    await mouseDrag(t, [for (var i = 0; i < 8; i++) docToScreen(t, doc, 500 + i * 30.0, 560 - i * 12.0)]);
+    await mouseDrag(t, [for (var i = 0; i < 5; i++) docToScreen(t, doc, 200 + i * 10.0, 200 + i * 40.0)]);
+    await shot(t, 'retouch_2_magic');
+
+    await press(t, LogicalKeyboardKey.keyR);
+    await shot(t, 'retouch_3_blur');
+
+    for (final id in ['curve', 'levels', 'hsl']) {
+      await t.ensureVisible(find.byKey(ValueKey('section-$id')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(ValueKey('section-$id')));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const ValueKey('section-levels')));
+    await shot(t, 'retouch_4_levels');
+    await t.ensureVisible(find.byKey(const ValueKey('band-5')));
+    await t.tap(find.byKey(const ValueKey('band-5')));
+    await shot(t, 'retouch_5_hsl');
+
+    await t.tap(find.byTooltip('Modelos de IA descargados'));
+    await shot(t, 'retouch_6_models');
+  }, skip: !enabled);
+
+  testWidgets('phone retouch screenshots', (t) async {
+    final (engine, _) = await pumpApp(t, size: phone, platform: TargetPlatform.android);
+    await openPhoto(t);
+    await t.tap(find.byTooltip('Elegir herramienta'));
+    await shot(t, 'phone_r1_tools');
+    await t.tap(find.text('Corrector'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('pick-source')));
+    final doc = engine.doc;
+    final g = await t.startGesture(docToScreen(t, doc, 300, 300), kind: PointerDeviceKind.touch);
+    await g.up();
+    await shot(t, 'phone_r2_heal');
+    await t.tap(find.byTooltip('Elegir herramienta'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Borrador mágico'));
+    await t.pumpAndSettle();
+    final a = docToScreen(t, doc, 400, 300);
+    final m = await t.startGesture(a, kind: PointerDeviceKind.touch);
+    for (var i = 1; i <= 6; i++) {
+      await m.moveTo(a + Offset(i * 12.0, i * 6.0));
+      await t.pump();
+    }
+    await m.up();
+    await shot(t, 'phone_r3_magic');
+    await t.tap(find.text('Ajustes'));
+    await shot(t, 'phone_r4_adjustments');
+  }, skip: !enabled);
+
   test('desktop size constant', () => expect(desktop.width, 1280));
 }

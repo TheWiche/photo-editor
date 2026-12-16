@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -45,6 +46,7 @@ class EditorController extends ChangeNotifier {
   ui.Image? _preview;
   ui.Image? _selectionMask;
   int _previewSerial = 0;
+  int _documentSerial = 0;
   String? _busyLabel;
   int _busyCount = 0;
   bool _disposed = false;
@@ -73,6 +75,9 @@ class EditorController extends ChangeNotifier {
 
   /// Increases every time a new preview is shown.
   int get previewSerial => _previewSerial;
+
+  /// Increases every time another document is opened.
+  int get documentSerial => _documentSerial;
   bool get isBusy => _busyCount > 0;
   String? get busyLabel => _busyLabel;
   bool get canUndo => _info?.canUndo ?? false;
@@ -243,6 +248,7 @@ class EditorController extends ChangeNotifier {
     final old = _doc;
     _doc = doc;
     _docName = name;
+    _documentSerial++;
     _info = doc.info();
     _pendingLive = null;
     _autosaveTimer?.cancel();
@@ -650,6 +656,56 @@ class EditorController extends ChangeNotifier {
   }) => _run(
     erase ? 'No se pudo borrar' : 'No se pudo pintar',
     (d) => d.paintStroke(points, brush, erase: erase),
+  );
+
+  /// Clone stamp ([heal] false) or healing brush, copying from the pixel
+  /// offset by ([dx], [dy]).
+  Future<bool> cloneStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    double dx,
+    double dy, {
+    required bool heal,
+  }) => _run(
+    heal ? 'No se pudo corregir' : 'No se pudo clonar',
+    (d) => heal
+        ? d.healStroke(points, brush, dx, dy)
+        : d.cloneStroke(points, brush, dx, dy),
+  );
+
+  Future<bool> effectStroke(
+    List<DocPoint> points,
+    BrushSettings brush,
+    RetouchEffect effect,
+    double strength,
+  ) => _run(
+    'No se pudo aplicar el efecto',
+    (d) => d.effectStroke(points, brush, effect, strength),
+  );
+
+  Future<bool> applyEffectToSelection(RetouchEffect effect, double strength) =>
+      _run(
+        'No se pudo aplicar el efecto',
+        (d) => d.applyEffectToSelection(effect, strength),
+        busy: effect == RetouchEffect.blur ? 'Desenfocando…' : 'Pixelando…',
+      );
+
+  /// Luminance histogram of layer [id]; null on failure (not reported).
+  Future<Uint32List?> histogram(int id) async {
+    final doc = _doc;
+    if (doc == null) return null;
+    try {
+      return await _serial(() async => _doc == doc ? doc.histogram(id) : null);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Magic eraser over [strokes], or over the selection when empty.
+  Future<bool> eraseWithAi(List<Stroke> strokes, String modelPath) => _run(
+    'No se pudo borrar con IA',
+    (d) => d.eraseWithAi(strokes, modelPath),
+    busy: 'Borrando objetos…',
   );
 
   // ------------------------------------------------------------------ misc

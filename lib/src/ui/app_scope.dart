@@ -17,6 +17,13 @@ abstract interface class AppActions {
   Future<bool> saveProject({bool asNew = false});
   Future<void> openProject(ProjectEntry entry);
   Future<void> showProjects();
+
+  /// Downloaded AI models (view and delete).
+  Future<void> showModels();
+
+  /// Magic eraser over the pending strokes, or over the selection when there
+  /// are none or [selectionOnly] is set.
+  Future<void> magicErase({bool selectionOnly = false});
 }
 
 class AppScope extends InheritedWidget {

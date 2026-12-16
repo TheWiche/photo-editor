@@ -36,7 +36,12 @@ void main() {
 
     await doc.setAdjustments(
       id,
-      const Adjustments(brightness: 30, contrast: 10, saturation: -20, curve: []),
+      AdjustmentsX.neutral.copyWith(
+        brightness: 30,
+        contrast: 10,
+        saturation: -20,
+        levels: const Levels(black: 0.05, white: 0.95, gamma: 1.2),
+      ).withBand(5, const HslShift(hue: 10, saturation: 20, lightness: 0)),
       commit: true,
     );
     await doc.crop(0, 0, 320, 240);
@@ -124,12 +129,48 @@ void main() {
     doc.dispose();
   });
 
+  testWidgets('retouch tools and histogram', (tester) async {
+    const engine = RustPhotoEngine();
+    final doc = await engine.open(await samplePng(), 'muestra.png');
+    final id = doc.info().activeLayer;
+    final hist = await doc.histogram(id);
+    expect(hist.length, 256);
+    expect(hist.fold<int>(0, (a, b) => a + b), greaterThan(0));
+
+    const brush = BrushSettings(size: 30, hardness: 0.5, opacity: 1, color: 0);
+    const pts = [DocPoint(x: 100, y: 100), DocPoint(x: 200, y: 120)];
+    await doc.cloneStroke(pts, brush, 150, 50);
+    await doc.healStroke(pts, brush, -60, 30);
+    await doc.effectStroke(pts, brush, RetouchEffect.blur, 0.8);
+    await doc.effectStroke(pts, brush, RetouchEffect.pixelate, 0.5);
+    await doc.selectRect(
+      const DocRect(x: 10, y: 10, width: 100, height: 80),
+      SelectionMode.replace,
+    );
+    await doc.applyEffectToSelection(RetouchEffect.pixelate, 0.7);
+    expect(doc.info().canUndo, isTrue);
+    doc.dispose();
+  });
+
+  testWidgets('magic eraser with the real model', (tester) async {
+    const engine = RustPhotoEngine();
+    final path = engine.modelPath(AiModel.eraser, modelDir);
+    expect(path, isNotNull);
+    final doc = await engine.open(await samplePng(), 'muestra.png');
+    await doc.eraseWithAi(const [
+      Stroke(points: [DocPoint(x: 300, y: 220), DocPoint(x: 340, y: 260)], size: 60),
+    ], path!);
+    expect(doc.info().canUndo, isTrue);
+    doc.dispose();
+  }, skip: modelDir.isEmpty || !Directory(modelDir).existsSync());
+
   testWidgets('remove background with the real model', (tester) async {
     const engine = RustPhotoEngine();
-    expect(engine.backgroundModelPath(modelDir), isNotNull);
+    final path = engine.modelPath(AiModel.background, modelDir);
+    expect(path, isNotNull);
     final doc = await engine.open(await samplePng(), 'muestra.png');
     final watch = Stopwatch()..start();
-    await doc.removeBackground(engine.backgroundModelPath(modelDir)!);
+    await doc.removeBackground(path!);
     debugPrint('removeBackground: ${watch.elapsedMilliseconds} ms');
     final preview = await doc.renderPreview(640);
     int alphaAt(int x, int y) => preview.rgba[(y * preview.width + x) * 4 + 3];

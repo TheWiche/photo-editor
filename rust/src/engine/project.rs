@@ -24,11 +24,13 @@ use super::document::{encode, Layer, State};
 use super::raster::Raster;
 use super::text;
 use crate::api::editor::{
-    Adjustments, BlendMode, CurvePoint, ExportFormat, LayerKind, TextAlignment, TextSpec,
+    Adjustments, BlendMode, CurvePoint, ExportFormat, HslShift, LayerKind, Levels, TextAlignment,
+    TextSpec,
 };
 
 const MAGIC: &[u8; 8] = b"ESTFOTO\x1a";
-pub const VERSION: u32 = 1;
+/// 1: stage 2 (no levels/HSL). 2: adds levels and HSL after the curve.
+pub const VERSION: u32 = 2;
 
 pub const MAX_DIM: u32 = 32_768;
 /// Per raster (canvas or layer): 128 MP.
@@ -99,6 +101,16 @@ pub fn save(state: &State) -> Result<Vec<u8>> {
         for p in &l.adjustments.curve {
             b.f32(p.x);
             b.f32(p.y);
+        }
+        let lv = l.adjustments.levels;
+        b.f32(lv.black);
+        b.f32(lv.white);
+        b.f32(lv.gamma);
+        b.u32(l.adjustments.hsl.len() as u32);
+        for h in &l.adjustments.hsl {
+            b.f32(h.hue);
+            b.f32(h.saturation);
+            b.f32(h.lightness);
         }
         b.i32(l.x);
         b.i32(l.y);
@@ -263,11 +275,35 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
                 y: r.f32()?,
             });
         }
-        let adjustments = adjust::sanitize(&Adjustments { levels: crate::api::editor::Levels { black: 0.0, white: 1.0, gamma: 1.0 }, hsl: Vec::new(),
+        let (levels, hsl) = if version >= 2 {
+            let levels = Levels {
+                black: r.f32()?,
+                white: r.f32()?,
+                gamma: r.f32()?,
+            };
+            let n = r.u32()?;
+            if n != 0 && n as usize != adjust::HSL_BANDS {
+                bail!("project file is corrupt (hsl)");
+            }
+            let mut hsl = Vec::with_capacity(n as usize);
+            for _ in 0..n {
+                hsl.push(HslShift {
+                    hue: r.f32()?,
+                    saturation: r.f32()?,
+                    lightness: r.f32()?,
+                });
+            }
+            (levels, hsl)
+        } else {
+            (adjust::neutral_levels(), Vec::new())
+        };
+        let adjustments = adjust::sanitize(&Adjustments {
             brightness,
             contrast,
             saturation,
             curve,
+            levels,
+            hsl,
         });
         let x = r.i32()?;
         let y = r.i32()?;
