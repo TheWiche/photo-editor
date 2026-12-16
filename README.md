@@ -3,6 +3,11 @@
 Editor de fotos nativo para Android y Windows: interfaz en Flutter y motor de imagen en Rust
 (`flutter_rust_bridge`). Las imágenes se procesan en el dispositivo.
 
+## Descargar
+
+[Última versión](https://github.com/TheWiche/vora/releases/latest): APK para Android (ARM de 64 bits)
+y ZIP para Windows 10/11 de 64 bits.
+
 ## Funciones
 
 - Capas con opacidad y modos de fusión.
