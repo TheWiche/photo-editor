@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 ModelInfo backgroundModel() =>
     RustLib.instance.api.crateApiEditorBackgroundModel();
@@ -22,6 +22,18 @@ Stream<DownloadProgress> downloadBackgroundModel({required String dir}) =>
 Future<void> deleteBackgroundModel({required String dir}) =>
     RustLib.instance.api.crateApiEditorDeleteBackgroundModel(dir: dir);
 
+ModelInfo eraserModel() => RustLib.instance.api.crateApiEditorEraserModel();
+
+/// Path of the installed eraser model inside `dir`, or `None` when not downloaded.
+String? eraserModelPath({required String dir}) =>
+    RustLib.instance.api.crateApiEditorEraserModelPath(dir: dir);
+
+Stream<DownloadProgress> downloadEraserModel({required String dir}) =>
+    RustLib.instance.api.crateApiEditorDownloadEraserModel(dir: dir);
+
+Future<void> deleteEraserModel({required String dir}) =>
+    RustLib.instance.api.crateApiEditorDeleteEraserModel(dir: dir);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Editor>>
 abstract class Editor implements RustOpaqueInterface {
   /// Adds a transparent canvas-sized image layer on top and activates it.
@@ -32,6 +44,21 @@ abstract class Editor implements RustOpaqueInterface {
 
   /// Adds a text layer centred on the canvas and activates it.
   Future<void> addTextLayer({required TextSpec spec});
+
+  /// Blurs or pixelates the selected area of the active layer.
+  Future<void> applyEffectToSelection({
+    required RetouchEffect effect,
+    required double strength,
+  });
+
+  /// Clone stamp: every painted pixel is copied from the position offset by
+  /// (`source_dx`, `source_dy`) in the layer as it was before the stroke.
+  Future<void> cloneStroke({
+    required List<Point> points,
+    required BrushSettings brush,
+    required double sourceDx,
+    required double sourceDy,
+  });
 
   /// Copies the selected pixels of the active layer into a new layer on top.
   Future<void> copySelectionToLayer();
@@ -51,6 +78,21 @@ abstract class Editor implements RustOpaqueInterface {
 
   Future<void> duplicateLayer({required int id});
 
+  /// Paints blur or pixelation. `strength` is 0..1.
+  Future<void> effectStroke({
+    required List<Point> points,
+    required BrushSettings brush,
+    required RetouchEffect effect,
+    required double strength,
+  });
+
+  /// Magic eraser: fills the area covered by `strokes` (or, when `strokes` is empty,
+  /// the current selection) of the active image layer with plausible background.
+  Future<void> eraseWithAi({
+    required List<Stroke> strokes,
+    required String modelPath,
+  });
+
   /// Encodes the full resolution composite. `quality` (1..100) applies to JPEG.
   Future<Uint8List> export_({
     required ExportFormat format,
@@ -61,6 +103,18 @@ abstract class Editor implements RustOpaqueInterface {
 
   /// Mirrors the whole document.
   Future<void> flip({required bool horizontal});
+
+  /// Healing brush: like `clone_stroke`, but blends the copied texture with the
+  /// colour and light of the destination.
+  Future<void> healStroke({
+    required List<Point> points,
+    required BrushSettings brush,
+    required double sourceDx,
+    required double sourceDy,
+  });
+
+  /// 256 luminance bins of the layer's source pixels (before adjustments).
+  Future<Uint32List> histogram({required int id});
 
   DocInfo info();
 
@@ -87,6 +141,7 @@ abstract class Editor implements RustOpaqueInterface {
 
   Future<void> redo();
 
+  /// Removes the background of the active image layer using the model at `model_path`.
   Future<void> removeBackground({required String modelPath});
 
   /// Fails when it is the only layer.
@@ -138,7 +193,6 @@ abstract class Editor implements RustOpaqueInterface {
 
   Future<void> setBlend({required int id, required BlendMode blend});
 
-  /// Removes the background of the active layer using the model at `model_path`.
   Future<void> setLayerPosition({
     required int id,
     required int x,
@@ -181,12 +235,19 @@ class Adjustments {
   final double contrast;
   final double saturation;
   final List<CurvePoint> curve;
+  final Levels levels;
+
+  /// Per-colour shifts. Empty means neutral; otherwise exactly 8 entries in the order
+  /// red, orange, yellow, green, aqua, blue, purple, magenta.
+  final List<HslShift> hsl;
 
   const Adjustments({
     required this.brightness,
     required this.contrast,
     required this.saturation,
     required this.curve,
+    required this.levels,
+    required this.hsl,
   });
 
   @override
@@ -194,7 +255,9 @@ class Adjustments {
       brightness.hashCode ^
       contrast.hashCode ^
       saturation.hashCode ^
-      curve.hashCode;
+      curve.hashCode ^
+      levels.hashCode ^
+      hsl.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -204,7 +267,9 @@ class Adjustments {
           brightness == other.brightness &&
           contrast == other.contrast &&
           saturation == other.saturation &&
-          curve == other.curve;
+          curve == other.curve &&
+          levels == other.levels &&
+          hsl == other.hsl;
 }
 
 enum BlendMode { normal, multiply, screen, overlay, darken, lighten }
@@ -336,6 +401,31 @@ class DownloadProgress {
 
 enum ExportFormat { png, jpeg, webp }
 
+/// Each field ranges -100..100, 0 = neutral.
+class HslShift {
+  final double hue;
+  final double saturation;
+  final double lightness;
+
+  const HslShift({
+    required this.hue,
+    required this.saturation,
+    required this.lightness,
+  });
+
+  @override
+  int get hashCode => hue.hashCode ^ saturation.hashCode ^ lightness.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HslShift &&
+          runtimeType == other.runtimeType &&
+          hue == other.hue &&
+          saturation == other.saturation &&
+          lightness == other.lightness;
+}
+
 class LayerInfo {
   final int id;
   final String name;
@@ -412,6 +502,29 @@ class LayerInfo {
 }
 
 enum LayerKind { image, text }
+
+/// Input levels, applied to the three channels. Neutral: black 0, white 1, gamma 1.
+class Levels {
+  final double black;
+  final double white;
+
+  /// 0.1..10, values above 1 brighten the midtones.
+  final double gamma;
+
+  const Levels({required this.black, required this.white, required this.gamma});
+
+  @override
+  int get hashCode => black.hashCode ^ white.hashCode ^ gamma.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Levels &&
+          runtimeType == other.runtimeType &&
+          black == other.black &&
+          white == other.white &&
+          gamma == other.gamma;
+}
 
 class ModelInfo {
   final String name;
@@ -510,8 +623,29 @@ class Rect {
           height == other.height;
 }
 
+enum RetouchEffect { blur, pixelate }
+
 /// How a new selection shape combines with the current selection.
 enum SelectionMode { replace, add, subtract, intersect }
+
+/// A painted path of the given diameter, in document pixels.
+class Stroke {
+  final List<Point> points;
+  final double size;
+
+  const Stroke({required this.points, required this.size});
+
+  @override
+  int get hashCode => points.hashCode ^ size.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Stroke &&
+          runtimeType == other.runtimeType &&
+          points == other.points &&
+          size == other.size;
+}
 
 enum TextAlignment { left, center, right }
 

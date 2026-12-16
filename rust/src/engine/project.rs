@@ -263,7 +263,7 @@ pub fn load(bytes: &[u8]) -> Result<(State, u32)> {
                 y: r.f32()?,
             });
         }
-        let adjustments = adjust::sanitize(&Adjustments {
+        let adjustments = adjust::sanitize(&Adjustments { levels: crate::api::editor::Levels { black: 0.0, white: 1.0, gamma: 1.0 }, hsl: Vec::new(),
             brightness,
             contrast,
             saturation,

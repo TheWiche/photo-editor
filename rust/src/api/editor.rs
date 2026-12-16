@@ -104,6 +104,40 @@ pub struct Adjustments {
     pub contrast: f32,
     pub saturation: f32,
     pub curve: Vec<CurvePoint>,
+    pub levels: Levels,
+    /// Per-colour shifts. Empty means neutral; otherwise exactly 8 entries in the order
+    /// red, orange, yellow, green, aqua, blue, purple, magenta.
+    pub hsl: Vec<HslShift>,
+}
+
+/// Input levels, applied to the three channels. Neutral: black 0, white 1, gamma 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Levels {
+    pub black: f32,
+    pub white: f32,
+    /// 0.1..10, values above 1 brighten the midtones.
+    pub gamma: f32,
+}
+
+/// Each field ranges -100..100, 0 = neutral.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HslShift {
+    pub hue: f32,
+    pub saturation: f32,
+    pub lightness: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetouchEffect {
+    Blur,
+    Pixelate,
+}
+
+/// A painted path of the given diameter, in document pixels.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stroke {
+    pub points: Vec<Point>,
+    pub size: f32,
 }
 
 #[derive(Debug, Clone)]
@@ -350,6 +384,53 @@ impl Editor {
         self.doc.paint_stroke(&points, &brush, erase)
     }
 
+    // ----- Retouch (image layers only, limited to the selection, one undo step per call) -----
+
+    /// Clone stamp: every painted pixel is copied from the position offset by
+    /// (`source_dx`, `source_dy`) in the layer as it was before the stroke.
+    pub fn clone_stroke(
+        &mut self,
+        points: Vec<Point>,
+        brush: BrushSettings,
+        source_dx: f32,
+        source_dy: f32,
+    ) -> Result<()> {
+        todo!()
+    }
+
+    /// Healing brush: like `clone_stroke`, but blends the copied texture with the
+    /// colour and light of the destination.
+    pub fn heal_stroke(
+        &mut self,
+        points: Vec<Point>,
+        brush: BrushSettings,
+        source_dx: f32,
+        source_dy: f32,
+    ) -> Result<()> {
+        todo!()
+    }
+
+    /// Paints blur or pixelation. `strength` is 0..1.
+    pub fn effect_stroke(
+        &mut self,
+        points: Vec<Point>,
+        brush: BrushSettings,
+        effect: RetouchEffect,
+        strength: f32,
+    ) -> Result<()> {
+        todo!()
+    }
+
+    /// Blurs or pixelates the selected area of the active layer.
+    pub fn apply_effect_to_selection(&mut self, effect: RetouchEffect, strength: f32) -> Result<()> {
+        todo!()
+    }
+
+    /// 256 luminance bins of the layer's source pixels (before adjustments).
+    pub fn histogram(&self, id: u32) -> Result<Vec<u32>> {
+        todo!()
+    }
+
     // ----- Projects -----
 
     /// Serialises the whole document (layers, pixels, text, adjustments).
@@ -370,6 +451,12 @@ impl Editor {
     }
 
     // ----- AI -----
+
+    /// Magic eraser: fills the area covered by `strokes` (or, when `strokes` is empty,
+    /// the current selection) of the active image layer with plausible background.
+    pub fn erase_with_ai(&mut self, strokes: Vec<Stroke>, model_path: String) -> Result<()> {
+        todo!()
+    }
 
     /// Removes the background of the active image layer using the model at `model_path`.
     pub fn remove_background(&mut self, model_path: String) -> Result<()> {
@@ -419,4 +506,23 @@ pub fn download_background_model(
 
 pub fn delete_background_model(dir: String) -> Result<()> {
     model::delete(Path::new(&dir))
+}
+
+#[frb(sync)]
+pub fn eraser_model() -> ModelInfo {
+    todo!()
+}
+
+/// Path of the installed eraser model inside `dir`, or `None` when not downloaded.
+#[frb(sync)]
+pub fn eraser_model_path(dir: String) -> Option<String> {
+    todo!()
+}
+
+pub fn download_eraser_model(dir: String, progress: StreamSink<DownloadProgress>) -> Result<()> {
+    todo!()
+}
+
+pub fn delete_eraser_model(dir: String) -> Result<()> {
+    todo!()
 }

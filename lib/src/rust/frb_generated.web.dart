@@ -102,6 +102,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  HslShift dco_decode_hsl_shift(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -111,7 +114,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LayerKind dco_decode_layer_kind(dynamic raw);
 
   @protected
+  Levels dco_decode_levels(dynamic raw);
+
+  @protected
   List<CurvePoint> dco_decode_list_curve_point(dynamic raw);
+
+  @protected
+  List<HslShift> dco_decode_list_hsl_shift(dynamic raw);
 
   @protected
   List<LayerInfo> dco_decode_list_layer_info(dynamic raw);
@@ -120,10 +129,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Point> dco_decode_list_point(dynamic raw);
 
   @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<Stroke> dco_decode_list_stroke(dynamic raw);
 
   @protected
   ModelInfo dco_decode_model_info(dynamic raw);
@@ -150,7 +165,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Rect dco_decode_rect(dynamic raw);
 
   @protected
+  RetouchEffect dco_decode_retouch_effect(dynamic raw);
+
+  @protected
   SelectionMode dco_decode_selection_mode(dynamic raw);
+
+  @protected
+  Stroke dco_decode_stroke(dynamic raw);
 
   @protected
   TextAlignment dco_decode_text_alignment(dynamic raw);
@@ -255,6 +276,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  HslShift sse_decode_hsl_shift(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -264,7 +288,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LayerKind sse_decode_layer_kind(SseDeserializer deserializer);
 
   @protected
+  Levels sse_decode_levels(SseDeserializer deserializer);
+
+  @protected
   List<CurvePoint> sse_decode_list_curve_point(SseDeserializer deserializer);
+
+  @protected
+  List<HslShift> sse_decode_list_hsl_shift(SseDeserializer deserializer);
 
   @protected
   List<LayerInfo> sse_decode_list_layer_info(SseDeserializer deserializer);
@@ -273,10 +303,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Point> sse_decode_list_point(SseDeserializer deserializer);
 
   @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<Stroke> sse_decode_list_stroke(SseDeserializer deserializer);
 
   @protected
   ModelInfo sse_decode_model_info(SseDeserializer deserializer);
@@ -305,7 +341,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Rect sse_decode_rect(SseDeserializer deserializer);
 
   @protected
+  RetouchEffect sse_decode_retouch_effect(SseDeserializer deserializer);
+
+  @protected
   SelectionMode sse_decode_selection_mode(SseDeserializer deserializer);
+
+  @protected
+  Stroke sse_decode_stroke(SseDeserializer deserializer);
 
   @protected
   TextAlignment sse_decode_text_alignment(SseDeserializer deserializer);
@@ -429,6 +471,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_hsl_shift(HslShift self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -438,10 +483,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_layer_kind(LayerKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_levels(Levels self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_curve_point(
     List<CurvePoint> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_hsl_shift(List<HslShift> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_layer_info(
@@ -453,6 +504,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_point(List<Point> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -460,6 +517,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Uint8List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_stroke(List<Stroke> self, SseSerializer serializer);
 
   @protected
   void sse_encode_model_info(ModelInfo self, SseSerializer serializer);
@@ -492,7 +552,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_rect(Rect self, SseSerializer serializer);
 
   @protected
+  void sse_encode_retouch_effect(RetouchEffect self, SseSerializer serializer);
+
+  @protected
   void sse_encode_selection_mode(SelectionMode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stroke(Stroke self, SseSerializer serializer);
 
   @protected
   void sse_encode_text_alignment(TextAlignment self, SseSerializer serializer);

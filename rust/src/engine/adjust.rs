@@ -14,7 +14,7 @@
 use crate::api::editor::{Adjustments, CurvePoint};
 
 pub fn neutral() -> Adjustments {
-    Adjustments {
+    Adjustments { levels: crate::api::editor::Levels { black: 0.0, white: 1.0, gamma: 1.0 }, hsl: Vec::new(),
         brightness: 0.0,
         contrast: 0.0,
         saturation: 0.0,
@@ -31,7 +31,7 @@ pub fn sanitize(adj: &Adjustments) -> Adjustments {
             0.0
         }
     };
-    Adjustments {
+    Adjustments { levels: crate::api::editor::Levels { black: 0.0, white: 1.0, gamma: 1.0 }, hsl: Vec::new(),
         brightness: clamp(adj.brightness),
         contrast: clamp(adj.contrast),
         saturation: clamp(adj.saturation),
