@@ -20,7 +20,7 @@ Future<void> main() async {
   LicenseRegistry.addLicense(_bundledLicenses);
   await RustLib.init();
   runApp(
-    EstudioApp(
+    VoraApp(
       engine: const RustPhotoEngine(),
       services: const DevicePlatformServices(),
       store: FileProjectStore(),

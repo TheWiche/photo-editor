@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:estudio_foto/src/engine/engine.dart';
-import 'package:estudio_foto/src/engine/rust_engine.dart';
-import 'package:estudio_foto/src/rust/frb_generated.dart';
+import 'package:vora/src/engine/engine.dart';
+import 'package:vora/src/engine/rust_engine.dart';
+import 'package:vora/src/rust/frb_generated.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

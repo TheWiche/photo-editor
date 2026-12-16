@@ -1,7 +1,7 @@
 //! Project files: a versioned binary container with a SHA-256 checksum.
 //!
 //! ```text
-//! "ESTFOTO\x1a"  magic (8 bytes)
+//! "VORAPRJ\x1a"  magic (8 bytes)
 //! u32            format version (little endian, currently 1)
 //! u64            body length
 //! body           see `write_body`
@@ -28,7 +28,7 @@ use crate::api::editor::{
     TextSpec,
 };
 
-const MAGIC: &[u8; 8] = b"ESTFOTO\x1a";
+const MAGIC: &[u8; 8] = b"VORAPRJ\x1a";
 /// 1: stage 2 (no levels/HSL). 2: adds levels and HSL after the curve.
 pub const VERSION: u32 = 2;
 

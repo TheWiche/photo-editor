@@ -1,4 +1,4 @@
-import 'package:estudio_foto/src/services/project_store.dart';
+import 'package:vora/src/services/project_store.dart';
 import 'package:flutter/material.dart' hide BlendMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

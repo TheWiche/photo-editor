@@ -136,7 +136,7 @@ fn environment() -> Result<&'static Environment> {
         preload_directml(&path);
         ort::init_from(&path)
             .map_err(|e| format!("no se pudo cargar ONNX Runtime ({}): {e}", path.display()))?
-            .with_name("estudio_foto")
+            .with_name("vora")
             .build()
             .map_err(|e| format!("no se pudo iniciar ONNX Runtime: {e}"))
     })

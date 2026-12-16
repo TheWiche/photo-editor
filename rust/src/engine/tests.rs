@@ -1332,7 +1332,7 @@ fn corrupt_projects_are_rejected() {
     let good = doc.save_project().unwrap();
     assert!(Document::open_project(&good).is_ok());
     assert!(Document::open_project(&[]).is_err());
-    assert!(Document::open_project(b"ESTFOTO").is_err());
+    assert!(Document::open_project(b"VORAPRJ").is_err());
     assert!(Document::open_project(&good[..good.len() - 1]).is_err());
     // Every truncation and single byte flip fails cleanly.
     for cut in (0..good.len()).step_by(7) {
@@ -1356,7 +1356,7 @@ fn corrupt_projects_are_rejected() {
     // allocating.
     use sha2::{Digest, Sha256};
     let wrap = |body: &[u8]| {
-        let mut out = b"ESTFOTO\x1a".to_vec();
+        let mut out = b"VORAPRJ\x1a".to_vec();
         out.extend_from_slice(&project::VERSION.to_le_bytes());
         out.extend_from_slice(&(body.len() as u64).to_le_bytes());
         out.extend_from_slice(body);
@@ -1514,7 +1514,7 @@ fn bench_stage2_12mp() {
 /// The fixture was written by the stage 2 build (project version 1, before levels and HSL).
 #[test]
 fn version_1_project_still_opens() {
-    let bytes = include_bytes!("testdata/project_v1.estfoto");
+    let bytes = include_bytes!("testdata/project_v1.vora");
     assert_eq!(&bytes[8..12], &1u32.to_le_bytes());
     let old = Document::open_project(bytes).unwrap();
 

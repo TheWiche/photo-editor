@@ -1,4 +1,4 @@
-package com.thewiche.estudio_foto
+package com.thewiche.vora
 
 import io.flutter.embedding.android.FlutterActivity
 

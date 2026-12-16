@@ -1,5 +1,5 @@
-name: estudio_foto
-description: "Estudio Foto: editor de fotos por capas (Flutter + motor en Rust)."
+name: vora
+description: "Vora: editor de fotos por capas (Flutter + motor en Rust)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -34,7 +34,7 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  rust_lib_estudio_foto:
+  rust_lib_vora:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
   file_picker: ^13.6.3
@@ -66,6 +66,8 @@ flutter:
   uses-material-design: true
   assets:
     - rust/assets/fonts/OFL.txt
+    - assets/brand/vora_logo.png
+    - assets/brand/vora_mark.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

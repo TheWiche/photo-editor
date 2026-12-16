@@ -18,10 +18,10 @@ import 'ui/projects_view.dart';
 import 'ui/theme.dart';
 import 'ui/welcome_screen.dart';
 
-const appTitle = 'Estudio Foto';
+const appTitle = 'Vora';
 
-class EstudioApp extends StatelessWidget {
-  const EstudioApp({
+class VoraApp extends StatelessWidget {
+  const VoraApp({
     super.key,
     required this.engine,
     required this.services,

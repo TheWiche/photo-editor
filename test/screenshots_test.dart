@@ -4,7 +4,7 @@
 // Images are written to test/screenshots/.
 import 'dart:io';
 
-import 'package:estudio_foto/src/services/project_store.dart';
+import 'package:vora/src/services/project_store.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

@@ -637,14 +637,15 @@ class _TopBar extends StatelessWidget {
           listenable: c,
           builder: (context, _) => Row(
             children: [
-              const Icon(
-                Icons.filter_hdr_outlined,
-                color: AppColors.accent,
-                size: 22,
+              Image.asset(
+                'assets/brand/vora_mark.png',
+                width: 24,
+                height: 24,
+                filterQuality: FilterQuality.medium,
               ),
               const SizedBox(width: 10),
               Text(
-                'Estudio Foto',
+                'Vora',
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),

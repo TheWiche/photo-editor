@@ -1,6 +1,6 @@
-import 'package:estudio_foto/src/editor/tools.dart';
-import 'package:estudio_foto/src/engine/engine.dart';
-import 'package:estudio_foto/src/services/platform_services.dart';
+import 'package:vora/src/editor/tools.dart';
+import 'package:vora/src/engine/engine.dart';
+import 'package:vora/src/services/platform_services.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide BlendMode;
 import 'package:flutter/services.dart';

@@ -1,4 +1,4 @@
-import 'package:estudio_foto/src/app.dart';
+import 'package:vora/src/app.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide BlendMode;
 import 'package:flutter/services.dart';
@@ -24,7 +24,7 @@ Future<(FakeEngine, FakeServices)> pumpApp(
   final e = engine ?? FakeEngine();
   final s = services ?? FakeServices();
   await tester.pumpWidget(
-    EstudioApp(
+    VoraApp(
       engine: e,
       services: s,
       store: store ?? FakeProjectStore(),

@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:estudio_foto/src/engine/engine.dart';
-import 'package:estudio_foto/src/services/platform_services.dart';
-import 'package:estudio_foto/src/services/project_store.dart';
+import 'package:vora/src/engine/engine.dart';
+import 'package:vora/src/services/platform_services.dart';
+import 'package:vora/src/services/project_store.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 
 class _Snapshot {

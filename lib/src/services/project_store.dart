@@ -112,7 +112,7 @@ class FileProjectStore implements ProjectStore {
   final Directory? _dirOverride;
   Directory? _dir;
 
-  static const _ext = 'estudio';
+  static const _ext = 'vora';
 
   Future<Directory> _root() async {
     final cached = _dir;

@@ -1,4 +1,4 @@
-# Estudio Foto
+# Vora
 
 Editor de fotos nativo para Android y Windows: interfaz en Flutter y motor de imagen en Rust
 (`flutter_rust_bridge`). Las imágenes se procesan en el dispositivo.

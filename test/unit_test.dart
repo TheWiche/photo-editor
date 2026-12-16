@@ -1,15 +1,15 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:estudio_foto/src/editor/editor_controller.dart';
-import 'package:estudio_foto/src/editor/errors.dart';
-import 'package:estudio_foto/src/editor/preview_decoder.dart';
-import 'package:estudio_foto/src/engine/engine.dart';
-import 'package:estudio_foto/src/services/platform_services.dart';
-import 'package:estudio_foto/src/services/project_store.dart';
-import 'package:estudio_foto/src/ui/ai_models.dart';
-import 'package:estudio_foto/src/ui/crop.dart';
-import 'package:estudio_foto/src/ui/curve_editor.dart';
+import 'package:vora/src/editor/editor_controller.dart';
+import 'package:vora/src/editor/errors.dart';
+import 'package:vora/src/editor/preview_decoder.dart';
+import 'package:vora/src/engine/engine.dart';
+import 'package:vora/src/services/platform_services.dart';
+import 'package:vora/src/services/project_store.dart';
+import 'package:vora/src/ui/ai_models.dart';
+import 'package:vora/src/ui/crop.dart';
+import 'package:vora/src/ui/curve_editor.dart';
 import 'package:flutter/painting.dart' show Size, Rect;
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,7 +122,7 @@ void main() {
 
   group('FileProjectStore', () {
     late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('estudio_test'));
+    setUp(() => dir = Directory.systemTemp.createTempSync('vora_test'));
     tearDown(() => dir.deleteSync(recursive: true));
 
     test('saves, lists, renames and deletes projects', () async {

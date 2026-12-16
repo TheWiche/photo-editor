@@ -95,7 +95,7 @@ fn agent() -> ureq::Agent {
         .timeout_connect(Some(Duration::from_secs(30)))
         // Per read, so slow mobile links are fine as long as data keeps flowing.
         .timeout_recv_body(Some(Duration::from_secs(60)))
-        .user_agent("estudio-foto")
+        .user_agent("vora")
         .build()
         .into()
 }

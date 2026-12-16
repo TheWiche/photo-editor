@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.thewiche" "\0"
-            VALUE "FileDescription", "estudio_foto" "\0"
+            VALUE "FileDescription", "vora" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "estudio_foto" "\0"
+            VALUE "InternalName", "vora" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.thewiche. All rights reserved." "\0"
-            VALUE "OriginalFilename", "estudio_foto.exe" "\0"
-            VALUE "ProductName", "estudio_foto" "\0"
+            VALUE "OriginalFilename", "vora.exe" "\0"
+            VALUE "ProductName", "vora" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

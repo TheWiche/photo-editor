@@ -1,7 +1,7 @@
-import 'package:estudio_foto/src/editor/tools.dart';
-import 'package:estudio_foto/src/engine/engine.dart';
-import 'package:estudio_foto/src/services/platform_services.dart';
-import 'package:estudio_foto/src/ui/tips.dart';
+import 'package:vora/src/editor/tools.dart';
+import 'package:vora/src/engine/engine.dart';
+import 'package:vora/src/services/platform_services.dart';
+import 'package:vora/src/ui/tips.dart';
 import 'package:flutter/material.dart' hide BlendMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
@@ -13,7 +13,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('welcome screen explains the app and opens a photo', (t) async {
     final (engine, _) = await pumpApp(t);
-    expect(find.text('Estudio Foto'), findsOneWidget);
+    expect(find.bySemanticsLabel('Vora'), findsOneWidget);
     expect(find.textContaining('JPG, PNG o WebP'), findsOneWidget);
 
     await openPhoto(t);

@@ -2,7 +2,7 @@
     <!-- Needed once, to download the background-removal model. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Estudio Foto"
+        android:label="Vora"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

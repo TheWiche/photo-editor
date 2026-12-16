@@ -1498,7 +1498,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rust_lib_estudio_foto"
+name = "rust_lib_vora"
 version = "0.1.0"
 dependencies = [
  "ab_glyph",
